@@ -163,7 +163,7 @@ class Component extends DCLogic {
     if(!this.M){this.M=initModel(CFG.START);this.R=rng(99);}
     var M=this.M,F=M.F,S=CFG.S,sc=M.scene;
     function up(){self.forceUpdate();}
-    function go(s){if(s==='draw'){M.snap={top:{g:M.dr.g.slice(),n:M.dr.n,name:M.dr.name},face:{g:M.fc.g.slice(),n:M.fc.n,name:M.fc.name}};M.dr.touched=false;M.fc.touched=false;}if(s==='done')M.doneKey=(M.doneKey||0)+1;M.scene=s;M.fail=-1;self.drag=false;self.held=null;up();}
+    function go(s){if(s==='draw'){M.snap={top:{g:M.dr.g.slice(),n:M.dr.n,name:M.dr.name},face:{g:M.fc.g.slice(),n:M.fc.n,name:M.fc.name}};M.dr.touched=false;M.fc.touched=false;}if(s==='done'){self.doneSeq=(self.doneSeq||0)+1;M.doneKey=self.doneSeq;}M.scene=s;M.fail=-1;self.drag=false;self.held=null;up();}
     var si=0;STEPS.forEach(function(st,i){if(st[0]===sc)si=i;});
     var v={logo:LOGO,isMain:sc==='main',notMain:sc!=='main',isField:sc==='field',isStack:sc==='stack',isDeco:sc==='decorate',isDraw:sc==='draw',isDone:sc==='done',isGame:sc!=='draw',
       flakes:FLK,santa:SANTA,santaSil:SANTA_SIL,sp:SP.c,ss:SP.s,santaOn:sc==='main'||sc==='stack'||sc==='decorate'||sc==='done',title:TITLES[sc],stepText:(si+1)+' / 6',g:EMPTYP};
