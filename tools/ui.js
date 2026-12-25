@@ -102,6 +102,17 @@ function flowCode(cfg) {
 var PARTS=['아랫몸','몸통','머리'];
 var STARG=rowsToGrid(STAR);
 var FACEG=rowsToGrid(['............','............','..66....66..','..66....66..','............','.....cccc...','.....cc.....','............','..6......6..','...6....6...','....6666....','............']);
+function blankG(n){var g=[];for(var i=0;i<n*n;i++)g.push(0);return g;}
+function isEmptyG(g){for(var i=0;i<g.length;i++)if(g[i])return false;return true;}
+function stampG(g,n,rows,x,y){for(var j=0;j<rows.length;j++)for(var i=0;i<rows[j].length;i++){var c=PCH.indexOf(rows[j].charAt(i));if(c>0&&x+i<n&&y+j<n)g[(y+j)*n+x+i]=c;}return g;}
+function placeG(rows,n,bottom){var w=rows[0].length,h=rows.length;return stampG(blankG(n),n,rows,Math.floor((n-w)/2),bottom?n-h:Math.floor((n-h)/2));}
+function plainFace(g){return stampG(stampG(stampG(stampG(g,12,EYES,1,2),12,EYES,9,2),12,NOSE,5,5),12,MOUTH,2,9);}
+var TPL={top:[{n:'별 모자',sz:16,g:STARG},{n:'털모자',sz:16,g:placeG(HAT,16,true)}],
+  face:[{n:'웃는 얼굴',sz:12,g:FACEG},{n:'기본 얼굴',sz:12,g:plainFace(blankG(12))},{n:'안경 얼굴',sz:12,g:plainFace(stampG(blankG(12),12,GLASSES,0,1))}]};
+function thumbG(g,n,box){var b=new Buf(n,n);b.grid(g,n,0,0,1);var z=Math.max(1,Math.min(6,Math.floor(box/n)));return{vb:'0 0 '+n+' '+n,w:n*z,h:n*z,g:b.paths()};}
+var FIXED=[{k:'star',n:'별 모자',th:thumbG(STARG,16,30)},{k:'smile',n:'웃는 얼굴',th:thumbG(FACEG,12,30)}];
+function topD(M){return M.topSrc==='mine'?{g:M.dr.g,n:M.dr.n,name:M.dr.name||'내 모자'}:{g:STARG,n:16,name:'별 모자'};}
+function faceD(M){return M.faceSrc==='mine'?{g:M.fc.g,n:M.fc.n,name:M.fc.name||'내 얼굴'}:{g:FACEG,n:12,name:'웃는 얼굴'};}
 var BASE=[{k:'eyes',n:'석탄 눈',rows:EYES},{k:'nose',n:'당근 코',rows:NOSE},{k:'mouth',n:'석탄 입',rows:MOUTH},{k:'arms',n:'나뭇가지',rows:ARM},{k:'scarf',n:'목도리',rows:SCARF},{k:'hat',n:'털모자',rows:HAT}];
 var MINE2=[{k:'glasses',n:'동글 안경',rows:GLASSES},{k:'cheeks',n:'볼터치',rows:CHEEKS}];
 BASE.concat(MINE2).forEach(function(t){t.th=thumb(t.rows,30);});
@@ -123,13 +134,13 @@ function fieldInit(){var F={tiles:freshTiles(CFG.TW,CFG.TH,7),tw:CFG.TW,th:CFG.T
   var P=CFG.PATH;for(var q=0;q<P.length;q++){var g=0;while((Math.abs(F.x-P[q][0])>1||Math.abs(F.y-P[q][1])>1)&&g++<300)rollTo(F,P[q][0],P[q][1]);}return F;}
 function initModel(start){var mid=start!=='field'&&start!=='main',built=start==='decorate'||start==='done'||start==='draw';
   return{scene:start,F:fieldInit(),slots:mid?DEF.slice():[],snowAt:mid?DEF.map(snowOf):[],cur:-1,order:built?[0,1,2]:[],fail:-1,
-    on:{eyes:1,nose:1,mouth:1,arms:1,scarf:1,hat:0,star:1,glasses:0,cheeks:start==='done'?1:0,face:0},dk:'top',sel:'star',fscale:1,fflip:false,
-    fc:{n:12,g:FACEG.slice(),color:6,tool:'pencil',mirror:false,hist:[],fut:[],name:'웃는 얼굴'},scale:1,flip:false,
-    dr:{n:16,g:STARG.slice(),color:13,tool:'pencil',mirror:false,hist:[],fut:[],name:'별 모자'},snap:null,name:'눈송이',shot:false,saved:false,t0:Date.now()};}
+    on:{eyes:1,nose:1,mouth:1,arms:1,scarf:1,hat:0,star:1,glasses:0,cheeks:start==='done'?1:0,face:0},topSrc:'star',faceSrc:'smile',dk:'top',sel:'star',fscale:1,fflip:false,
+    fc:{n:12,g:blankG(12),color:6,tool:'pencil',mirror:false,hist:[],fut:[],name:'내 얼굴'},scale:1,flip:false,
+    dr:{n:16,g:blankG(16),color:13,tool:'pencil',mirror:false,hist:[],fut:[],name:'내 모자'},snap:null,name:'눈송이',shot:false,saved:false,t0:Date.now()};}
 function snowOf(d){var q=(d-8)/1.6;return q*q;}
 function sizesOf(M){return M.order.map(function(i){return M.slots[i];});}
 function fullSizes(M){var s=sizesOf(M);return s.length===3?s:DEF;}
-function decoOpts(M){var on=M.on;return{eyes:on.eyes,nose:on.nose,mouth:on.mouth,arms:on.arms,scarf:on.scarf,hat:on.hat,glasses:on.glasses,cheeks:on.cheeks,face:on.face?{g:M.fc.g,gw:M.fc.n,s:M.fscale,flip:M.fflip}:null,top:on.star?{g:M.dr.g,gw:M.dr.n,s:M.scale,flip:M.flip}:null};}
+function decoOpts(M){var on=M.on;return{eyes:on.eyes,nose:on.nose,mouth:on.mouth,arms:on.arms,scarf:on.scarf,hat:on.hat,glasses:on.glasses,cheeks:on.cheeks,face:on.face?{g:faceD(M).g,gw:faceD(M).n,s:M.fscale,flip:M.fflip}:null,top:on.star?{g:topD(M).g,gw:topD(M).n,s:M.scale,flip:M.flip}:null};}
 function toolSt(on){return on?{bg:'#feae34',fg:'#1a1a24',bc:'#1a1a24'}:{bg:'#0b1a33',fg:'#ffffff',bc:'#8fb3d1'};}
 class Component extends DCLogic {
   componentDidMount() {
@@ -258,25 +269,31 @@ class Component extends DCLogic {
 
     // ---------- decorate ----------
     function faceOn(v1){M.on.face=v1;M.on.eyes=M.on.nose=M.on.mouth=v1?0:1;}
-    function tog(kk){if(kk==='face')faceOn(M.on.face?0:1);else M.on[kk]=M.on[kk]?0:1;if((kk==='face'||kk==='star')&&M.on[kk])M.sel=kk;up();}
+    function isOn(k){if(k==='star')return !!(M.on.star&&M.topSrc==='star');if(k==='mytop')return !!(M.on.star&&M.topSrc==='mine');if(k==='smile')return !!(M.on.face&&M.faceSrc==='smile');if(k==='myface')return !!(M.on.face&&M.faceSrc==='mine');return !!M.on[k];}
+    function tog(kk){
+      if(kk==='star'||kk==='mytop'){var src=kk==='star'?'star':'mine';if(src==='mine'&&isEmptyG(M.dr.g)){M.dk='top';go('draw');return;}
+        if(isOn(kk))M.on.star=0;else{M.on.star=1;M.topSrc=src;M.sel='star';}up();return;}
+      if(kk==='smile'||kk==='myface'){var fsrc=kk==='smile'?'smile':'mine';if(fsrc==='mine'&&isEmptyG(M.fc.g)){M.dk='face';go('draw');return;}
+        if(isOn(kk))faceOn(0);else{faceOn(1);M.faceSrc=fsrc;M.sel='face';}up();return;}
+      M.on[kk]=M.on[kk]?0:1;up();}
     if(sc==='decorate'){
       bg(b,5);var r=snowman(b,CFG.CX,CFG.GY,fullSizes(M),decoOpts(M));
-      var n=M.dr.n,mb=new Buf(n,n);mb.grid(M.dr.g,n,0,0,1);var ms=Math.max(1,Math.min(6,Math.floor(30/n)));
-      var starT={k:'star',n:M.dr.name||'내 장식',th:{vb:'0 0 '+n+' '+n,w:n*ms,h:n*ms,g:mb.paths()}};
-      var tile=function(t){var a=!!M.on[t.k];return{name:t.n,vb:t.th.vb,w:t.th.w,h:t.th.h,g:t.th.g,toggle:function(){tog(t.k);},pressed:a?'true':'false',bg:a?'#0b1a33':'#1d3b66',bc:a?'#feae34':'#5a5f73'};};
-      var fn=M.fc.n,fb=new Buf(fn,fn);fb.grid(M.fc.g,fn,0,0,1);var fs2=Math.max(1,Math.min(6,Math.floor(30/fn)));
-      var faceT={k:'face',n:M.fc.name||'내 얼굴',th:{vb:'0 0 '+fn+' '+fn,w:fn*fs2,h:fn*fs2,g:fb.paths()}};
-      v.base=BASE.map(tile);v.mine=[starT,faceT].concat(MINE2).map(tile);
+      
+      var starT={k:'mytop',n:M.dr.name||'내 모자',th:thumbG(M.dr.g,M.dr.n,30)};
+      var tile=function(t){var a=isOn(t.k);return{name:t.n,vb:t.th.vb,w:t.th.w,h:t.th.h,g:t.th.g,toggle:function(){tog(t.k);},pressed:a?'true':'false',bg:a?'#0b1a33':'#1d3b66',bc:a?'#feae34':'#5a5f73'};};
+      
+      var faceT={k:'myface',n:M.fc.name||'내 얼굴',th:thumbG(M.fc.g,M.fc.n,30)};
+      v.base=BASE.concat(FIXED).map(tile);v.mine=[starT,faceT].concat(MINE2).map(tile);
       self.boxes={star:r.box,face:r.fbox};
       var isF=M.sel==='face',ck=isF?'face':'star',bx=isF?r.fbox:r.box;v.sel=!!bx;
-      var cs2=isF?M.fscale:M.scale,cf=isF?M.fflip:M.flip,cn=isF?(M.fc.name||'내 얼굴'):(M.dr.name||'내 장식'),cg=isF?M.fc.n:M.dr.n;
+      var cs2=isF?M.fscale:M.scale,cf=isF?M.fflip:M.flip,cn=isF?faceD(M).name:topD(M).name,cg=isF?faceD(M).n:topD(M).n;
       v.selStyle=bx?'left: '+(bx.x*S-2*S)+'px; top: '+(bx.y*S-2*S)+'px; width: '+(bx.w*S+2*S)+'px; height: '+(bx.h*S+2*S)+'px':'';
       v.selText=cn+' · '+cs2+'×'+(cf?' · 뒤집음':'');
       v.selName=isF?'얼굴':'모자';
       v.scaleText=(isF?'얼굴 ':'모자 ')+cs2+'×';
       v.toggleScale=function(){var nx=cs2+1;if(nx>3||cg*nx>48)nx=1;if(isF)M.fscale=nx;else M.scale=nx;up();};
       v.flipIt=function(){if(isF)M.fflip=!M.fflip;else M.flip=!M.flip;up();};
-      v.detachText=M.on[ck]?'떼기':'붙이기';v.detach=function(){tog(ck);};
+      v.detachText=M.on[ck]?'떼기':'붙이기';v.detach=function(){if(ck==='face')faceOn(M.on.face?0:1);else M.on.star=M.on.star?0:1;up();};
       v.segStop=function(e){e.stopPropagation();};v.selOpts=[['star','모자'],['face','얼굴']].map(function(t){var on=M.sel===t[0];return{label:t[1],aria:t[1]+' 고르기',pressed:on?'true':'false',bg:on?'#feae34':'#0b1a33',fg:on?'#1a1a24':'#ffffff',bc:on?'#1a1a24':'#8fb3d1',pick:function(){M.sel=t[0];up();}};});
       v.toDraw=function(){go('draw');};v.toDone=function(){M.saved=false;go('done');};
     }
@@ -294,13 +311,14 @@ class Component extends DCLogic {
         cells.push({bg:c?PAL[c]:((x+y)%2?'#1d3b66':'#0b1a33'),down:function(e){down(i,e);},enter:function(e){enter(i,e);},label:(y+1)+'행 '+(x+1)+'열'});})(ci);}
       var setTool=function(t){return function(){m.tool=t;up();};};
       var pv=new Buf(48,60);pv.rect(0,0,48,60,2);pv.rect(0,56,48,4,3);pv.ball(24,47,22);
-      if(isFace||M.on.face)pv.grid(M.fc.g,M.fc.n,24-M.fc.n/2,47-M.fc.n/2,1);else{pv.spr(EYES,19,43);pv.spr(EYES,27,43);pv.spr(NOSE,23,46);pv.spr(MOUTH,20,50);}
-      if(!isFace||M.on.star)pv.grid(M.dr.g,M.dr.n,24-M.dr.n/2,40-M.dr.n,1);
+      var pF=isFace?{g:M.fc.g,n:M.fc.n}:(M.on.face?faceD(M):null);if(pF)pv.grid(pF.g,pF.n,24-pF.n/2,47-pF.n/2,1);else{pv.spr(EYES,19,43);pv.spr(EYES,27,43);pv.spr(NOSE,23,46);pv.spr(MOUTH,20,50);}
+      var pT=!isFace?{g:M.dr.g,n:M.dr.n}:(M.on.star?topD(M):null);if(pT)pv.grid(pT.g,pT.n,24-pT.n/2,40-pT.n,1);
       var thumbOf=function(d){var bb=new Buf(d.n,d.n);bb.grid(d.g,d.n,0,0,1);var z=Math.max(1,Math.min(6,Math.floor(30/d.n)));return{vb:'0 0 '+d.n+' '+d.n,w:d.n*z,h:d.n*z,g:bb.paths()};};
       v.dTargets=[['top','모자',M.dr,'머리 위에 올라가요'],['face','얼굴',M.fc,'기본 눈·코·입 대신 붙어요']].map(function(t){var on=M.dk===t[0],th=thumbOf(t[2]);
         return{k:t[0],n:t[1]+' · '+(t[2].name||'이름 없음'),short:t[1],sub:t[3],vb:th.vb,w:th.w,h:th.h,g:th.g,pressed:on?'true':'false',
           bg:on?'#feae34':'#0b1a33',fg:on?'#1a1a24':'#ffffff',sc:on?'#1a1a24':'#8fb3d1',bc:on?'#1a1a24':'#5a5f73',pick:function(){M.dk=t[0];self.painting=false;up();}};});
-      v.dTitle=isFace?'얼굴 그리기':'모자 그리기';v.dNameLabel=isFace?'얼굴 이름':'모자 이름';
+      v.dTitle=isFace?'얼굴 그리기':'모자 그리기';
+      v.tpls=TPL[isFace?'face':'top'].map(function(t){var th=thumbG(t.g,t.sz,24);return{name:t.n,aria:t.n+' 가져와서 고치기',vb:th.vb,w:th.w,h:th.h,g:th.g,pick:function(){if(t.sz!==m.n){m.hist=[];m.fut=[];m.n=t.sz;}else snap();m.g=t.g.slice();m.touched=true;if(!m.name||/^(내|새) /.test(m.name))m.name='새 '+t.n;self.painting=false;up();}};});v.dNameLabel=isFace?'얼굴 이름':'모자 이름';
       v.cells=cells;v.cs=cs;v.cols='repeat('+dn+', '+cs+'px)';
       v.stop=function(){self.painting=false;};
       v.tb={pencil:toolSt(m.tool==='pencil'),eraser:toolSt(m.tool==='eraser'),fill:toolSt(m.tool==='fill'),picker:toolSt(m.tool==='picker'),mirror:toolSt(m.mirror)};
@@ -315,7 +333,7 @@ class Component extends DCLogic {
       v.swatches=NAMES.map(function(nm,idx){var on=idx===m.color;return{label:idx+'번 '+nm,bg:idx?PAL[idx]:CHECK,ring:on?'0 0 0 3px #feae34, 0 0 0 6px #1a1a24':'none',pressed:on?'true':'false',pick:function(){m.color=idx;if(m.tool==='eraser'||m.tool==='picker')m.tool='pencil';up();}};});
       v.colorName=m.color+'번 '+NAMES[m.color];v.dSizeText=dn+'×'+dn;
       v.prev=pv.paths();v.dName=m.name;v.onDName=function(e){m.name=e.target.value;up();};
-      v.dSave=function(){if(!isFace||M.dr.touched)M.on.star=1;if(isFace||M.fc.touched)faceOn(1);self.painting=false;go('decorate');};
+      v.dSave=function(){if((!isFace||M.dr.touched)&&!isEmptyG(M.dr.g)){M.on.star=1;M.topSrc='mine';}if((isFace||M.fc.touched)&&!isEmptyG(M.fc.g)){faceOn(1);M.faceSrc='mine';}self.painting=false;go('decorate');};
       v.dCancel=function(){if(M.snap){[[M.dr,M.snap.top],[M.fc,M.snap.face]].forEach(function(p){p[0].g=p[1].g;p[0].n=p[1].n;p[0].name=p[1].name;p[0].hist=[];p[0].fut=[];});}self.painting=false;go('decorate');};
     }
 
@@ -335,7 +353,7 @@ class Component extends DCLogic {
       var sendTo=function(t){return function(){M.share=false;toast(t);};};
       v.shInsta=sendTo('인스타그램으로 보냈어요 (예시)');v.shKakao=sendTo('카카오톡으로 보냈어요 (예시)');v.shMsg=sendTo('메시지로 보냈어요 (예시)');v.shMore=sendTo('다른 앱 목록을 열어요 (예시)');
       v.shSave=sendTo(CFG.PHONE?'사진첩에 저장했어요':'내려받았어요 · '+fileName);v.shLink=sendTo('링크를 복사했어요');
-      var cnt=0,mine=0;BASE.forEach(function(t){if(M.on[t.k])cnt++;});['star','face','glasses','cheeks'].forEach(function(kk){if(M.on[kk])mine++;});
+      var cnt=0,mine=0;BASE.concat(FIXED).forEach(function(t){if(isOn(t.k))cnt++;});['mytop','myface','glasses','cheeks'].forEach(function(kk){if(isOn(kk))mine++;});
       var secs=Math.round((Date.now()-M.t0)/1000);
       v.rec1='아랫몸 '+sz[0]+'px · 몸통 '+sz[1]+'px · 머리 '+sz[2]+'px';v.rec2='기본 장식 '+cnt+'개 · 내 장식 '+mine+'개';v.rec3='걸린 시간 '+Math.floor(secs/60)+'분 '+(secs%60)+'초';
       v.restart=function(){clearTimeout(self.tt);self.M=initModel('main');up();};
@@ -373,8 +391,8 @@ const bubble = iff('heavy', `<div style="position: absolute; {{bubbleStyle}}; tr
 const burstTag = iff('burst', `<div style="position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; background: #0b1a33; color: #ffffff; border: 3px solid #cfe6f5; font-size: 18px; white-space: nowrap; pointer-events: none">함박눈이 펑펑 내려요</div>`);
 const failBubble = iff('sFail', `<div class="wob" style="position: absolute; {{failStyle}}; transform: translate(-50%, -100%); max-width: 300px; padding: 6px 12px; background: #e43b44; color: #ffffff; border: 3px solid #1a1a24; box-shadow: 4px 4px 0 #1a1a24; font-size: 17px; text-align: center; animation: wobble 0.4s steps(2) 3">{{failText}}</div>`);
 const flakesMarkup = `<sc-for list="{{flakes}}" as="f" hint-placeholder-count="0"><span class="flake" style="{{f.style}}"></span></sc-for>`;
-const tile = (list, as) => `<sc-for list="{{${list}}}" as="${as}" hint-placeholder-count="3">
-<button type="button" onClick="{{${as}.toggle}}" aria-pressed="{{${as}.pressed}}" style="width: 64px; height: 64px; flex: none; padding: 4px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: {{${as}.bg}}; border: 3px solid {{${as}.bc}}; cursor: pointer; ${FONT}">
+const tile = (list, as, h = 64) => `<sc-for list="{{${list}}}" as="${as}" hint-placeholder-count="3">
+<button type="button" onClick="{{${as}.toggle}}" aria-pressed="{{${as}.pressed}}" style="width: 64px; height: ${h}px; flex: none; padding: ${h < 56 ? 3 : 4}px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: {{${as}.bg}}; border: 3px solid {{${as}.bc}}; cursor: pointer; ${FONT}">
 <span style="flex: 1; display: flex; align-items: center">${svg16(`${as}.g`, `{{${as}.vb}}`, `{{${as}.w}}`, `{{${as}.h}}`)}</span>
 <span style="font-size: 12px; color: #ffffff; white-space: nowrap">{{${as}.name}}</span>
 </button>
@@ -385,6 +403,7 @@ const board = (pad) => `<div onPointerUp="{{stop}}" onPointerLeave="{{stop}}" st
 </div>`;
 const swatch = (size) => `<sc-for list="{{swatches}}" as="w" hint-placeholder-count="17"><button type="button" onClick="{{w.pick}}" aria-label="{{w.label}}" aria-pressed="{{w.pressed}}" style="width: ${size}px; height: ${size}px; flex: none; padding: 0; background: {{w.bg}}; border: 2px solid #1a1a24; box-shadow: {{w.ring}}; cursor: pointer"></button></sc-for>`;
 const sizePills = (w) => `<sc-for list="{{sizes}}" as="z" hint-placeholder-count="4"><button type="button" onClick="{{z.pick}}" aria-pressed="{{z.pressed}}" style="width: ${w}px; min-height: 44px; padding: 0; background: {{z.bg}}; color: {{z.fg}}; border: 3px solid #1a1a24; ${MONO}; font-size: 12px; cursor: pointer">{{z.label}}</button></sc-for>`;
+const tplBtns = (h) => `<sc-for list="{{tpls}}" as="tp" hint-placeholder-count="2"><button type="button" onClick="{{tp.pick}}" aria-label="{{tp.aria}}" title="{{tp.aria}}" style="flex: 1; min-width: 0; height: ${h}px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; background: #0b1a33; color: #ffffff; border: 3px solid #8fb3d1; ${FONT}; font-size: 12px; cursor: pointer">${svg16('tp.g', '{{tp.vb}}', '{{tp.w}}', '{{tp.h}}')}<span style="white-space: nowrap">{{tp.name}}</span></button></sc-for>`;
 const clearBtn = `<button type="button" onClick="{{clear}}" style="${BTN2}; min-height: 44px; padding: 0 6px; font-size: 16px; background: #9e2835; border-color: #e43b44; box-shadow: inset -4px -4px 0 #1a1a24">전체 지우기</button>`;
 const editBtn = (h, label) => `<button type="button" onClick="{{${h}}}" style="${BTN2}; min-height: 44px; padding: 0 6px; font-size: 16px">${label}</button>`;
 const input = (val, on, max, extra) => `<input type="text" value="{{${val}}}" onChange="{{${on}}}" maxlength="${max}" style="height: 44px; box-sizing: border-box; padding: 0 10px; background: #0b1a33; color: #ffffff; border: 3px solid #8fb3d1; ${FONT}; font-size: 19px; ${extra || ''}">`;
@@ -489,13 +508,13 @@ ${svg16('r.g', '0 0 50 50', 50, 50)}
 </div>`)}
 ${panelBox('isDeco', `<div style="display: flex; align-items: center; justify-content: space-between; gap: 6px">${h1('꾸미기', 26)}<div role="group" aria-label="크기를 바꿀 장식" style="display: flex; gap: 4px"><sc-for list="{{selOpts}}" as="so" hint-placeholder-count="2"><button type="button" onClick="{{so.pick}}" aria-pressed="{{so.pressed}}" aria-label="{{so.aria}}" style="width: 58px; height: 44px; padding: 0; background: {{so.bg}}; color: {{so.fg}}; border: 3px solid {{so.bc}}; ${FONT}; font-size: 17px; cursor: pointer">{{so.label}}</button></sc-for></div></div>
 <span style="${LABEL}">기본 장식</span>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
-${tile('base', 't')}
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+${tile('base', 't', 48)}
 </div>
 <span style="${LABEL}">내 장식함</span>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
-${tile('mine', 'm')}
-<button type="button" onClick="{{toDraw}}" style="height: 64px; padding: 0; background: #0b1a33; color: #feae34; border: 3px dashed #feae34; ${FONT}; font-size: 15px; cursor: pointer">+ 그리기</button>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+${tile('mine', 'm', 48)}
+<button type="button" onClick="{{toDraw}}" style="height: 48px; padding: 0; background: #0b1a33; color: #feae34; border: 3px dashed #feae34; ${FONT}; font-size: 15px; cursor: pointer">+ 그리기</button>
 </div>
 <div style="display: flex; gap: 6px">
 <button type="button" onClick="{{toggleScale}}" style="${BTN2}; min-height: 44px; padding: 0 2px; font-size: 15px">{{scaleText}}</button>
@@ -504,7 +523,8 @@ ${tile('mine', 'm')}
 </div>
 <button type="button" onClick="{{toDone}}" style="${BTN1}">완성</button>`)}
 ${panelBox('isDraw', `${h1('그리기')}
-${p('16색 픽셀로 그려요. 저장하면 눈사람에 바로 붙어요.')}
+<span style="${LABEL}">기본 장식 가져와서 고치기</span>
+<div style="display: flex; gap: 6px">${tplBtns(52)}</div>
 <span style="${LABEL}">무엇을 그릴까요</span>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <sc-for list="{{dTargets}}" as="tg" hint-placeholder-count="2"><button type="button" onClick="{{tg.pick}}" aria-pressed="{{tg.pressed}}" style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 4px 8px; box-sizing: border-box; background: {{tg.bg}}; border: 3px solid {{tg.bc}}; text-align: left; cursor: pointer; ${FONT}"><span style="width: 34px; flex: none; display: flex; justify-content: center">${svg16('tg.g', '{{tg.vb}}', '{{tg.w}}', '{{tg.h}}')}</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 17px; color: {{tg.fg}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{tg.n}}</span><span style="font-size: 13px; color: {{tg.sc}}">{{tg.sub}}</span></span></button></sc-for>
@@ -649,7 +669,7 @@ ${at(538, ['pencil|연필', 'eraser|지우개', 'fill|채우기', 'picker|스포
 <div style="display: flex; gap: 6px">${editBtn('flipH', '좌우 뒤집기')}${editBtn('flipV', '상하 뒤집기')}</div>
 ${clearBtn}
 </div>
-<p style="position: absolute; left: 15px; right: 15px; top: 812px; margin: 0; font-size: 15px; color: #cfe6f5; text-align: center">두 손가락: 확대·이동 · 길게 누르기: 스포이드</p>`)}
+<div style="position: absolute; left: 123px; right: 15px; top: 782px; display: flex; align-items: center; gap: 6px"><span style="width: 50px; flex: none; font-size: 12px; line-height: 1.2; color: #8fb3d1; white-space: nowrap">기본<br>가져오기</span>${tplBtns(50)}</div>`)}
 </div>`;
 }
 

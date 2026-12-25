@@ -9,7 +9,7 @@
   var rt = null, layout = null, saveTimer = null;
 
   // ---------- saving ----------
-  var FIELDS = ['slots', 'snowAt', 'order', 'on', 'dk', 'sel', 'fscale', 'fflip', 'scale', 'flip', 'name'];
+  var FIELDS = ['slots', 'snowAt', 'order', 'on', 'dk', 'sel', 'fscale', 'fflip', 'scale', 'flip', 'name', 'topSrc', 'faceSrc'];
   function pickDrawing(d) { return { n: d.n, g: d.g.slice(), color: d.color, name: d.name }; }
   function save(M) {
     if (!M || !M.slots || !M.slots.length) return;
@@ -40,14 +40,18 @@
     if (!S) return { name: '아직 없어요', info: '시작하기를 눌러 첫 눈사람을 만들어요' };
     var base = 0, mine = 0, on = S.on || {};
     ['eyes', 'nose', 'mouth', 'arms', 'scarf', 'hat'].forEach(function (k) { if (on[k]) base++; });
-    ['star', 'face', 'glasses', 'cheeks'].forEach(function (k) { if (on[k]) mine++; });
+    var top = S.topSrc === 'mine' ? 'mine' : 'base', face = S.faceSrc === 'mine' ? 'mine' : 'base';
+    if (on.star) { if (top === 'mine') mine++; else base++; }
+    if (on.face) { if (face === 'mine') mine++; else base++; }
+    ['glasses', 'cheeks'].forEach(function (k) { if (on[k]) mine++; });
     var info = S.order.length === 3 ? '장식 ' + base + '개 · 내 장식 ' + mine + '개' : '눈덩이 ' + S.slots.length + '개 굴리는 중';
     return { name: S.name || '눈사람', info: info };
   }
 
   // ---------- picture ----------
   function picture(A, CFG, name) {
-    var s = CFG.PHONE ? 4 : 3, W = CFG.W, H = CFG.H;
+    // phone: 1080x1920, the size Instagram stories use
+    var s = CFG.PHONE ? 6 : 3, W = CFG.W, H = CFG.H;
     var c = document.createElement('canvas');
     c.width = W * s; c.height = H * s;
     var x = c.getContext('2d');
@@ -90,8 +94,15 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
+  // shared files get a plain ASCII name: some share targets (Instagram on Android) fail on other names
+  var lastFile = null;
   function fileOf(A, CFG, name) {
-    try { return new File([blobOf(picture(A, CFG, name))], fileName(name), { type: 'image/png' }); } catch (e) { return null; }
+    if (lastFile && lastFile.A === A && lastFile.name === name && Date.now() - lastFile.at < 3000) return lastFile.file;
+    try {
+      var f = new File([blobOf(picture(A, CFG, name))], 'pixel-snowman-' + Date.now() + '.png', { type: 'image/png' });
+      lastFile = { A: A, name: name, at: Date.now(), file: f };
+      return f;
+    } catch (e) { return null; }
   }
   function canShare(A, CFG, name) {
     if (!navigator.share || !navigator.canShare) return false;
@@ -101,7 +112,8 @@
   function share(A, CFG, name) {
     var f = fileOf(A, CFG, name);
     if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
-      return navigator.share({ files: [f], title: (name || '눈사람') + '의 사진' })
+      // files only: Instagram rejects shares that also carry a title or text
+      return navigator.share({ files: [f] })
         .then(function () { return '공유했어요'; })
         .catch(function (e) { return e && e.name === 'AbortError' ? '' : '공유하지 못했어요. 사진을 내려받아 올려 주세요'; });
     }

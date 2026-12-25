@@ -47,7 +47,6 @@ function pcMarkup() {
 function phoneMarkup() {
   let s = ui.phoneBody();
   s = patch(s, '휴대폰 공유 창 예시 · 보이는 앱은 휴대폰마다 달라요', '사진을 저장한 뒤 인스타그램 같은 앱에서 올려 주세요');
-  s = patch(s, '두 손가락: 확대·이동 · 길게 누르기: 스포이드', '눌러서 칠하고, 끌어서 이어 칠해요');
   return s;
 }
 
