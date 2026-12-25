@@ -20,7 +20,7 @@ function yard(b,seed){skyGrad(b,seed,4,108);moon(b,272,30,14);mountains(b,112,se
   house(b,38,134,30,16,8,9,seed+1);house(b,236,133,26,14,14,15,seed+2);
   fence(b,72,112,137);fence(b,206,232,136);lamp(b,118,142);
   tree(b,14,140,30);tree(b,88,132,16);tree(b,214,132,18);tree(b,298,140,32);tree(b,278,134,18);flakes2(b,seed+1,40,170);}
-function yardP(b,seed){skyGrad(b,seed,10,200);moon(b,140,44,13);mountains(b,202,seed,44);hills(b,198,seed);
+function yardP(b,seed){skyGrad(b,seed,10,200);moon(b,146,120,13);mountains(b,202,seed,44);hills(b,198,seed);
   [[60,8],[112,14]].forEach(function(t){tinyHouse(b,t[0],hillAt(t[0]+3,198,seed)+4,t[1]);});
   ground2(b,222,seed);
   house(b,6,230,30,15,8,9,seed+1);house(b,142,229,26,14,14,15,seed+2);
