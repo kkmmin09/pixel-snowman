@@ -59,7 +59,7 @@ function snowman(b,cx,gy,sz,o){o=o||{};var b0=sz[0],b1=sz[1],b2=sz[2];
   if(o.hat){b.darken(hx-7,t2+4,14,1);b.spr(HAT,hx-8,t2-6);}
   if(o.top){var s=o.top.s||1,gw=o.top.gw,gh=o.top.g.length/gw,tx=hx-gw*s/2,ty=t2+4-gh*s;b.darken(hx-7,t2+4,14,1);b.grid(o.top.g,gw,tx,ty,s,o.top.flip);box={x:tx,y:ty,w:gw*s,h:gh*s};}
   return{t0:t0,t1:t1,t2:t2,hx:hx,hy:hy,box:box,fbox:fbox};}
-function diam(snow){var d=Math.round((8+1.6*Math.sqrt(snow))/2)*2;return Math.max(8,Math.min(48,d));}
+function diam(snow){var d=Math.round(8+1.6*Math.sqrt(snow));return Math.max(8,Math.min(48,d));}
 var ACCP=[[1,1],[5,2],[3,4],[6,6],[2,6],[4,1],[0,4],[7,3],[5,5],[2,3],[6,0],[1,7]];
 function absorb(F){var d=diam(F.snow);F.full=d>=48;if(F.full)return;var r=d/2,rad=Math.max(0,r-3),
   cx0=Math.floor((F.x-F.ox)/8),cy0=Math.floor((F.y-F.oy)/8);
