@@ -140,7 +140,9 @@ function initModel(start){var mid=start!=='field'&&start!=='main',built=start===
 function snowOf(d){var q=(d-8)/1.6;return q*q;}
 function sizesOf(M){return M.order.map(function(i){return M.slots[i];});}
 function fullSizes(M){var s=sizesOf(M);return s.length===3?s:DEF;}
-function decoOpts(M){var on=M.on;return{eyes:on.eyes,nose:on.nose,mouth:on.mouth,arms:on.arms,scarf:on.scarf,hat:on.hat,glasses:on.glasses,cheeks:on.cheeks,face:on.face?{g:faceD(M).g,gw:faceD(M).n,s:M.fscale,flip:M.fflip}:null,top:on.star?{g:topD(M).g,gw:topD(M).n,s:M.scale,flip:M.flip}:null};}
+// a face never gets wider than the head (+2px)
+function faceS(M){var n=faceD(M).n,h=fullSizes(M)[2];return Math.max(1,Math.min(M.fscale,Math.floor((h+2)/n)));}
+function decoOpts(M){var on=M.on;return{eyes:on.eyes,nose:on.nose,mouth:on.mouth,arms:on.arms,scarf:on.scarf,hat:on.hat,glasses:on.glasses,cheeks:on.cheeks,face:on.face?{g:faceD(M).g,gw:faceD(M).n,s:faceS(M),flip:M.fflip}:null,top:on.star?{g:topD(M).g,gw:topD(M).n,s:M.scale,flip:M.flip}:null};}
 function toolSt(on){return on?{bg:'#feae34',fg:'#1a1a24',bc:'#1a1a24'}:{bg:'#0b1a33',fg:'#ffffff',bc:'#8fb3d1'};}
 class Component extends DCLogic {
   componentDidMount() {
@@ -178,7 +180,8 @@ class Component extends DCLogic {
     // ---------- field ----------
     function resetBall(){F=M.F;F.x=CFG.POS[0];F.y=CFG.POS[1];F.snow=0;F.full=false;M.cur=-1;self.finger=null;}
     function pos(e){var r=e.currentTarget.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*CFG.W,y:(e.clientY-r.top)/r.height*CFG.H};}
-    function move(e){if(!self.drag||M.scene!=='field')return;var q=pos(e);self.finger=CFG.FO?q:null;rollTo(M.F,q.x,q.y-CFG.FO);up();}
+    function idleF(){return M.slots.length>=3&&M.cur<0;}
+    function move(e){if(!self.drag||M.scene!=='field'||idleF())return;var q=pos(e);self.finger=CFG.FO?q:null;rollTo(M.F,q.x,q.y-CFG.FO);up();}
     function place(){if(M.cur<0&&M.slots.length<3){M.slots.push(diam(M.F.snow));M.snowAt.push(M.F.snow);}resetBall();up();}
     function regrow(i){var F2=M.F;if(i===M.cur){resetBall();up();return;}
       if(M.slots[i]==null){if(M.cur>=0){resetBall();up();}return;}
@@ -203,7 +206,7 @@ class Component extends DCLogic {
     v.fMove=function(e){if(M.scene==='stack')sMove(e);else move(e);};
     v.fUp=function(){if(M.scene==='stack')sUp(false);self.drag=false;};
     v.fCancel=function(){if(M.scene==='stack')sUp(true);self.drag=false;};
-    v.fKey=function(e){if(M.scene!=='field')return;var kk=e.key,dx=0,dy=0;
+    v.fKey=function(e){if(M.scene!=='field')return;var kk=e.key,dx=0,dy=0;if(idleF()&&kk!==' ')return;
       if(kk===' '){e.preventDefault();place();return;}
       if(kk==='ArrowLeft'||kk==='a'||kk==='A')dx=-1;if(kk==='ArrowRight'||kk==='d'||kk==='D')dx=1;
       if(kk==='ArrowUp'||kk==='w'||kk==='W')dy=-1;if(kk==='ArrowDown'||kk==='s'||kk==='S')dy=1;
@@ -214,10 +217,10 @@ class Component extends DCLogic {
     v.toStack=function(){if(M.slots.length>=3){resetBall();go('stack');}};
     if(sc==='field'){
       var d=diam(F.snow);if(M.cur>=0){M.slots[M.cur]=d;M.snowAt[M.cur]=F.snow;}if(!self.strip){var sb=new Buf(CFG.W,CFG.H);sb.rect(0,0,CFG.W,CFG.H,6);fieldStrip(sb,CFG.PHONE,5);self.strip=sb.a;}b.a.set(self.strip);drawTiles(b,F.tiles,CFG.TW,CFG.TH,CFG.OX,CFG.OY,F.acc);
-      shadowUnder(b,Math.round(F.x)+2,Math.round(F.y+d/2-1),d);b.ball(Math.round(F.x),Math.round(F.y),d);if(!self.calm)drawFlakes(b,F);
-      var fg=self.finger||(CFG.FO?{x:F.x,y:F.y+CFG.FO}:null);
-      v.sizeText=d+'px';v.gaugeStyle='width: '+Math.round((d-8)/40*100)+'%';
-      v.heavy=!!F.full;v.bubbleStyle='left: '+Math.round(F.x*S)+'px; top: '+Math.round((F.y-d/2-4)*S)+'px';
+      var idle=idleF();if(!idle){shadowUnder(b,Math.round(F.x)+2,Math.round(F.y+d/2-1),d);b.ball(Math.round(F.x),Math.round(F.y),d);}if(!self.calm)drawFlakes(b,F);
+      var fg=idle?null:(self.finger||(CFG.FO?{x:F.x,y:F.y+CFG.FO}:null));
+      v.sizeText=idle?'3개 완성':d+'px';v.gaugeStyle='width: '+(idle?0:Math.round((d-8)/40*100))+'%';
+      v.heavy=!idle&&!!F.full;v.bubbleStyle='left: '+Math.round(F.x*S)+'px; top: '+Math.round((F.y-d/2-4)*S)+'px';
       v.burst=Date.now()<(self.burstUntil||0);
       v.finger=!!fg;v.fingerStyle=fg?'left: '+Math.round(fg.x*S)+'px; top: '+Math.round(fg.y*S)+'px':'';
       var kept=M.order.length;
@@ -272,10 +275,10 @@ class Component extends DCLogic {
     function isOn(k){if(k==='star')return !!(M.on.star&&M.topSrc==='star');if(k==='mytop')return !!(M.on.star&&M.topSrc==='mine');if(k==='smile')return !!(M.on.face&&M.faceSrc==='smile');if(k==='myface')return !!(M.on.face&&M.faceSrc==='mine');return !!M.on[k];}
     function tog(kk){
       if(kk==='star'||kk==='mytop'){var src=kk==='star'?'star':'mine';if(src==='mine'&&isEmptyG(M.dr.g)){M.dk='top';go('draw');return;}
-        if(isOn(kk))M.on.star=0;else{M.on.star=1;M.topSrc=src;M.sel='star';}up();return;}
+        if(isOn(kk))M.on.star=0;else{M.on.star=1;M.on.hat=0;M.topSrc=src;M.sel='star';}up();return;}
       if(kk==='smile'||kk==='myface'){var fsrc=kk==='smile'?'smile':'mine';if(fsrc==='mine'&&isEmptyG(M.fc.g)){M.dk='face';go('draw');return;}
         if(isOn(kk))faceOn(0);else{faceOn(1);M.faceSrc=fsrc;M.sel='face';}up();return;}
-      M.on[kk]=M.on[kk]?0:1;up();}
+      M.on[kk]=M.on[kk]?0:1;if(kk==='hat'&&M.on.hat)M.on.star=0;up();}
     if(sc==='decorate'){
       bg(b,5);var r=snowman(b,CFG.CX,CFG.GY,fullSizes(M),decoOpts(M));
       
@@ -286,14 +289,14 @@ class Component extends DCLogic {
       v.base=BASE.concat(FIXED).map(tile);v.mine=[starT,faceT].concat(MINE2).map(tile);
       self.boxes={star:r.box,face:r.fbox};
       var isF=M.sel==='face',ck=isF?'face':'star',bx=isF?r.fbox:r.box;v.sel=!!bx;
-      var cs2=isF?M.fscale:M.scale,cf=isF?M.fflip:M.flip,cn=isF?faceD(M).name:topD(M).name,cg=isF?faceD(M).n:topD(M).n;
+      var cs2=isF?faceS(M):M.scale,cf=isF?M.fflip:M.flip,cn=isF?faceD(M).name:topD(M).name,cg=isF?faceD(M).n:topD(M).n;
       v.selStyle=bx?'left: '+(bx.x*S-2*S)+'px; top: '+(bx.y*S-2*S)+'px; width: '+(bx.w*S+2*S)+'px; height: '+(bx.h*S+2*S)+'px':'';
       v.selText=cn+' · '+cs2+'×'+(cf?' · 뒤집음':'');
       v.selName=isF?'얼굴':'모자';
       v.scaleText=(isF?'얼굴 ':'모자 ')+cs2+'×';
-      v.toggleScale=function(){var nx=cs2+1;if(nx>3||cg*nx>48)nx=1;if(isF)M.fscale=nx;else M.scale=nx;up();};
+      v.toggleScale=function(){var nx=cs2+1;if(nx>3||cg*nx>48||(isF&&cg*nx>fullSizes(M)[2]+2))nx=1;if(isF)M.fscale=nx;else M.scale=nx;up();};
       v.flipIt=function(){if(isF)M.fflip=!M.fflip;else M.flip=!M.flip;up();};
-      v.detachText=M.on[ck]?'떼기':'붙이기';v.detach=function(){if(ck==='face')faceOn(M.on.face?0:1);else M.on.star=M.on.star?0:1;up();};
+      v.detachText=M.on[ck]?'떼기':'붙이기';v.detach=function(){if(ck==='face')faceOn(M.on.face?0:1);else{M.on.star=M.on.star?0:1;if(M.on.star)M.on.hat=0;}up();};
       v.segStop=function(e){e.stopPropagation();};v.selOpts=[['star','모자'],['face','얼굴']].map(function(t){var on=M.sel===t[0];return{label:t[1],aria:t[1]+' 고르기',pressed:on?'true':'false',bg:on?'#feae34':'#0b1a33',fg:on?'#1a1a24':'#ffffff',bc:on?'#1a1a24':'#8fb3d1',pick:function(){M.sel=t[0];up();}};});
       v.toDraw=function(){go('draw');};v.toDone=function(){M.saved=false;go('done');};
     }

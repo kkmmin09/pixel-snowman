@@ -29,6 +29,7 @@ var ARM=['..........e.','.....e...e..','......e.e...','.......e....','......e...
 var SCARF=['.888888888888888888.','88888888888888888888','99999999999998888999','.............8889...','.............8889...','.............3333...','.............8889...','.............8889...','.............3333...','.............8.8.8..'];
 var HAT=['......3333......','......3333......','....88888888....','...8888888888...','..888888888888..','..898889888988..','.88888888888888.','3333333333333333','3434343434343434','5555555555555555'];
 var STAR=['.......dd.......','......dddd......','...dddddddddd...','.....dddddd.....','.....dd..dd.....','.......aa.......','......aaaa......','......abaa......','.....aaaaaa.....','.....aadaba.....','....aaaaaaaa....','....abaaadaa....','...aaaaaaaaaa...','...adaabaaaba...','..dddddddddddd..','..333333333333..'];
+var FGLASSES=['.6666..6666.','6....66....6','6....66....6','.6666..6666.'];
 var GLASSES=['.666....666.','644666666446','6446....6446','.666....666.'];
 var CHEEKS=['gg........gg'];
 var ARROW=['..ddd..','..ddd..','ddddddd','.ddddd.','..ddd..','...d...'];
@@ -54,8 +55,10 @@ function snowman(b,cx,gy,sz,o){o=o||{};var b0=sz[0],b1=sz[1],b2=sz[2];
   if(o.nose)b.spr(NOSE,hx-1,hy-(b2<18?0:1));
   if(o.mouth){if(b2>=16)b.spr(MOUTH,hx-4,hy+mo);else b.rect(hx-2,hy+mo,3,1,6);}
   var fbox=null;if(o.face){var fs=o.face.s||1,fw=o.face.gw,fh=o.face.g.length/fw,fx=Math.round(hx-fw*fs/2),fy=Math.round(hy-fh*fs/2);b.grid(o.face.g,fw,fx,fy,fs,o.face.flip);fbox={x:fx,y:fy,w:fw*fs,h:fh*fs};}
-  if(o.cheeks){b.rect(hx-ex-1,hy+1,2,1,16);b.rect(hx+ex-1,hy+1,2,1,16);}
-  if(o.glasses)b.spr(GLASSES,hx-ex-1,hy-ey-1);
+  // with a drawn face, glasses and cheeks grow with it and sit on its eye line
+  var gs=fbox?Math.max(1,Math.round(fbox.w/12)):0;
+  if(o.cheeks){if(fbox)b.spr(CHEEKS,hx-6*gs,fbox.y+6*gs,gs);else{b.rect(hx-ex-1,hy+1,2,1,16);b.rect(hx+ex-1,hy+1,2,1,16);}}
+  if(o.glasses){if(fbox)b.spr(FGLASSES,hx-6*gs,fbox.y+gs,gs);else b.spr(GLASSES,hx-ex-1,hy-ey-1);}
   if(o.hat){b.darken(hx-7,t2+4,14,1);b.spr(HAT,hx-8,t2-6);}
   if(o.top){var s=o.top.s||1,gw=o.top.gw,gh=o.top.g.length/gw,tx=hx-gw*s/2,ty=t2+4-gh*s;b.darken(hx-7,t2+4,14,1);b.grid(o.top.g,gw,tx,ty,s,o.top.flip);box={x:tx,y:ty,w:gw*s,h:gh*s};}
   return{t0:t0,t1:t1,t2:t2,hx:hx,hy:hy,box:box,fbox:fbox};}

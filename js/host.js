@@ -87,12 +87,15 @@
     return new Blob([u], { type: 'image/png' });
   }
   function fileName(name) { return (name || '눈사람').replace(/[\\/:*?"<>|]/g, '') + '.png'; }
+  // returns 'peek' when the picture is shown to long-press instead of downloaded
   function download(A, CFG, name) {
+    if (needsPeek(CFG)) { peek(picture(A, CFG, name), name); return 'peek'; }
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blobOf(picture(A, CFG, name)));
     a.download = fileName(name);
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    return 'file';
   }
   // shared files get a plain ASCII name: some share targets (Instagram on Android) fail on other names
   var lastFile = null;
@@ -117,7 +120,7 @@
         .then(function () { return '공유했어요'; })
         .catch(function (e) { return e && e.name === 'AbortError' ? '' : '공유하지 못했어요. 사진을 내려받아 올려 주세요'; });
     }
-    download(A, CFG, name);
+    if (download(A, CFG, name) === 'peek') return Promise.resolve('');
     return Promise.resolve('이 기기에서는 바로 공유가 안 돼서 사진을 내려받았어요');
   }
   function copyLink() {
@@ -153,6 +156,54 @@
   function onResize() {
     var w = wanted();
     if (w !== layout && rt && rt.comp.M && rt.comp.M.scene === 'main') start(w); else fit();
+  }
+
+  // ---------- small dialogs: new-game warning, picture to long-press ----------
+  var modalEl = null;
+  var MBTN = "min-height: 52px; padding: 0 14px; box-sizing: border-box; font-family: 'Do Hyeon', sans-serif; font-size: 19px; cursor: pointer; border: 3px solid #1a1a24; text-decoration: none; display: flex; align-items: center; justify-content: center;";
+  var MBTN1 = MBTN + ' background: #feae34; color: #1a1a24; box-shadow: inset -4px -4px 0 #f77622;';
+  var MBTN2 = MBTN + ' background: #0b1a33; color: #ffffff; border-color: #8fb3d1;';
+  function modal(label, inner, width) {
+    var el = document.createElement('div');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', label);
+    el.style.cssText = 'position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(11,26,51,0.88);';
+    el.innerHTML = '<div style="width: ' + width + 'px; max-height: 100%; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 14px; background: #1d3b66; color: #ffffff; border: 4px solid #8fb3d1; box-shadow: 6px 6px 0 #1a1a24; font-family: \'Do Hyeon\', sans-serif; word-break: keep-all">' + inner + '</div>';
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } e.stopPropagation(); }
+    function close() { document.removeEventListener('keydown', key, true); el.remove(); if (modalEl === el) modalEl = null; }
+    document.addEventListener('keydown', key, true);
+    document.getElementById('app').appendChild(el);
+    modalEl = el;
+    return { el: el, close: close, q: function (k) { return el.querySelector('[data-k="' + k + '"]'); } };
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // 시작하기 while a snowman is saved: ask before it gets replaced
+  function confirmNew(onNew, onCont) {
+    var S = load();
+    if (!S) { onNew(); return; }
+    var m = modal('새로 시작할까요?',
+      '<h2 style="margin: 0; font-size: 28px; font-weight: 400; color: #feae34">새로 시작할까요?</h2>' +
+      '<p style="margin: 0; font-size: 19px; line-height: 1.45; color: #cfe6f5">저장된 눈사람: <b style="font-weight: 400; color: #ffffff">' + esc(S.name || '눈사람') + '</b><br>새 눈사람을 만들면 저장된 눈사람은 지워져요.</p>' +
+      '<div style="display: flex; gap: 8px"><button type="button" data-k="cont" style="' + MBTN1 + ' flex: 1">이어하기</button>' +
+      '<button type="button" data-k="new" style="' + MBTN2 + ' flex: 1">새로 시작</button></div>', layout === 'phone' ? 350 : 460);
+    m.q('cont').addEventListener('click', function () { m.close(); onCont(); });
+    m.q('new').addEventListener('click', function () { m.close(); onNew(); });
+    setTimeout(function () { m.q('cont').focus({ preventScroll: true }); }, 0);
+  }
+  // apps' built-in browsers (KakaoTalk, Instagram, ...) often drop downloads: show the picture to long-press instead
+  function inApp() { return /KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|DaumApps|; wv\)/i.test(navigator.userAgent); }
+  function needsPeek(CFG) { return !!CFG.PHONE && (inApp() || !navigator.share || !navigator.canShare); }
+  function peek(canvas, name) {
+    var url = canvas.toDataURL('image/png');
+    var m = modal('사진 저장',
+      '<h2 style="margin: 0; font-size: 26px; font-weight: 400; color: #feae34">사진을 길게 눌러 저장해요</h2>' +
+      '<img data-k="img" alt="' + esc(name || '눈사람') + ' 사진" style="display: block; align-self: center; width: 270px; height: 480px; border: 3px solid #1a1a24; image-rendering: pixelated; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto">' +
+      '<p style="margin: 0; font-size: 16px; line-height: 1.4; color: #cfe6f5">카카오톡이나 인스타 안에서 열었다면, 오른쪽 위 메뉴에서 다른 브라우저로 열면 바로 공유할 수 있어요.</p>' +
+      '<div style="display: flex; gap: 8px"><a data-k="dl" style="' + MBTN2 + ' flex: 1">내려받기</a>' +
+      '<button type="button" data-k="close" style="' + MBTN1 + ' flex: 1">닫기</button></div>', 330);
+    m.q('img').src = url;
+    m.q('dl').href = url; m.q('dl').setAttribute('download', fileName(name));
+    m.q('close').addEventListener('click', m.close);
+    setTimeout(function () { m.q('close').focus({ preventScroll: true }); }, 0);
   }
 
   // ---------- tutorial (first start, or 게임 방법) ----------
@@ -241,7 +292,7 @@
 
   // ---------- keyboard (PC) ----------
   function onKey(e) {
-    if (!rt || !rt.v || layout !== 'pc' || tutEl) return;
+    if (!rt || !rt.v || layout !== 'pc' || tutEl || modalEl) return;
     var t = e.target;
     if (t && t.closest && t.closest('input, textarea, [role="application"]')) return;
     var isPress = e.key === ' ' || e.key === 'Enter';
@@ -253,7 +304,7 @@
 
   window.SnowHost = {
     save: save, load: load, apply: apply, summary: summary,
-    download: download, share: share, canShare: canShare, copyLink: copyLink, tutorial: tutorial,
+    download: download, share: share, canShare: canShare, copyLink: copyLink, tutorial: tutorial, confirmNew: confirmNew,
     boot: function () {
       start(wanted());
       window.addEventListener('resize', onResize);

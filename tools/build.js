@@ -15,7 +15,7 @@ function patch(s, from, to) {
 function code(cfg) {
   let s = ui.flowCode(Object.assign({}, cfg, { START: 'main' }));
   // first start shows the tutorial
-  s = patch(s, "v.start=function(){self.M=initModel('field');up();};", "v.start=function(){HOST.tutorial(function(){self.M=initModel('field');up();});};");
+  s = patch(s, "v.start=function(){self.M=initModel('field');up();};", "v.start=function(){HOST.confirmNew(function(){HOST.tutorial(function(){self.M=initModel('field');up();});},function(){v.cont();});};");
   s = patch(s, 'function up(){self.forceUpdate();}', 'function up(){self.forceUpdate();HOST.save(M);}');
   // continue from the saved snowman
   s = patch(s, "v.cont=function(){go(M.order.length===3?'decorate':'field');};",
@@ -23,13 +23,13 @@ function code(cfg) {
     "v.cont=function(){var S=HOST.load();if(!S){v.start();return;}self.M=initModel('main');HOST.apply(self.M,S);M=self.M;" +
     "go(S.order.length===3?'decorate':(S.slots.length===3?'stack':'field'));};");
   // picture, download, share, link
-  s = patch(s, 'v.snap=function(){M.shot=true;', 'v.snap=function(){HOST.download(self.doneA,CFG,M.name);M.shot=true;');
+  s = patch(s, 'v.snap=function(){M.shot=true;', 'v.snap=function(){if(HOST.download(self.doneA,CFG,M.name)===\'peek\')return;M.shot=true;');
   s = patch(s, 'var sendTo=function(t){return function(){M.share=false;toast(t);};};',
     'var T=function(t){if(t)toast(t);};var sendTo=function(){return function(){M.share=false;up();HOST.share(self.doneA,CFG,M.name).then(T);};};');
   s = patch(s, 'v.openShare=function(){M.share=true;up();};',
     'v.openShare=function(){if(CFG.PHONE&&HOST.canShare(self.doneA,CFG,M.name)){HOST.share(self.doneA,CFG,M.name).then(T);return;}M.share=true;up();};');
   s = patch(s, "v.shSave=sendTo(CFG.PHONE?'사진첩에 저장했어요':'내려받았어요 · '+fileName);v.shLink=sendTo('링크를 복사했어요');",
-    "v.shSave=function(){HOST.download(self.doneA,CFG,M.name);M.share=false;toast('사진을 내려받았어요 · '+fileName);};" +
+    "v.shSave=function(){if(HOST.download(self.doneA,CFG,M.name)==='peek'){M.share=false;up();return;}M.share=false;toast('사진을 내려받았어요 · '+fileName);};" +
     "v.shLink=function(){M.share=false;up();HOST.copyLink().then(T);};");
   // T must exist before openShare, which is defined first: hoist it
   s = patch(s, 'v.toastText=M.toast||\'\';', "var T=function(t){if(t)toast(t);};v.toastText=M.toast||'';");
