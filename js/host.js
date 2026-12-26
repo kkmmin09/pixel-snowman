@@ -155,9 +155,93 @@
     if (w !== layout && rt && rt.comp.M && rt.comp.M.scene === 'main') start(w); else fit();
   }
 
+  // ---------- tutorial (first start, or 게임 방법) ----------
+  var TUT_KEY = 'pixel-snowman-tut-v1', tutEl = null;
+  function tutSeen() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return true; } }
+  function tutPic(n) {
+    var b = new Buf(64, 48);
+    b.rect(0, 0, 64, 48, 2); b.rect(0, 22, 64, 26, 3);
+    for (var k = 0; k < 18; k++) b.px((k * 37) % 64, 24 + (k * 13) % 22, 4);
+    for (k = 0; k < 9; k++) b.px((k * 23 + 5) % 64, (k * 7) % 18, 3);
+    if (n === 0) { b.rect(4, 39, 36, 3, 15); b.rect(4, 39, 36, 1, 14); shadowUnder(b, 48, 44, 16); b.ball(48, 36, 16); b.spr(['...d...', '...dd..', 'dddddd.', 'ddddddd', 'dddddd.', '...dd..', '...d...'], 19, 29); }
+    else if (n === 1) snowman(b, 32, 44, [14, 18, 12], {});
+    else if (n === 2) snowman(b, 32, 45, [18, 15, 12], { eyes: 1, nose: 1, mouth: 1, arms: 1, scarf: 1, hat: 1 });
+    else {
+      var g = []; for (var i = 0; i < 64; i++) g.push((i % 8 + (i >> 3)) % 2 ? 4 : 5);
+      ['........', '...33...', '..8888..', '..8888..', '..8888..', '.999999.', '33333333', '........'].forEach(function (row, y) {
+        for (var i = 0; i < 8; i++) { var c = PCH.indexOf(row.charAt(i)); if (c > 0) g[y * 8 + i] = c; } });
+      b.rect(5, 15, 18, 18, 6); b.grid(g, 8, 6, 16, 2);
+      snowman(b, 44, 45, [18, 15, 12], { eyes: 1, nose: 1, mouth: 1, arms: 1, top: { g: rowsToGrid(STAR), gw: 16, s: 1 } });
+    }
+    var c = document.createElement('canvas'); c.width = 64; c.height = 48;
+    var x = c.getContext('2d'), im = x.createImageData(64, 48);
+    for (var p = 0; p < b.a.length; p++) {
+      var hex = PAL[b.a[p]] || '#000000';
+      im.data[p * 4] = parseInt(hex.substr(1, 2), 16); im.data[p * 4 + 1] = parseInt(hex.substr(3, 2), 16);
+      im.data[p * 4 + 2] = parseInt(hex.substr(5, 2), 16); im.data[p * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return c;
+  }
+  function tutorial(done, replay) {
+    if (!replay && tutSeen()) { if (done) done(); return; }
+    if (tutEl) return;
+    var phone = layout === 'phone', step = 0;
+    var STEPS = [
+      ['눈 굴리기', phone ? '손가락으로 끌어서 눈덩이를 굴려요. 눈 위를 지날수록 커지고, 놓기를 누르면 하나 완성! 3개를 만들어요.'
+        : '방향키(WASD)나 마우스로 눈덩이를 굴려요. 눈 위를 지날수록 커지고, 스페이스로 놓으면 하나 완성! 3개를 만들어요.'],
+      ['쌓기', '만든 눈덩이를 가운데로 끌어와 차례로 올려요. 크기 순서는 자유예요.'],
+      ['꾸미기', '장식을 눌러 붙이고 떼요. 모자와 얼굴은 1×·2×·3×로 크기를 바꾸고 뒤집을 수 있어요.'],
+      ['그리기 · 완성', '내 모자와 얼굴을 픽셀로 직접 그려요. 완성하면 이름을 붙이고 사진을 저장하거나 공유해요.']
+    ];
+    var W = phone ? 350 : 620, PS = phone ? 4 : 5, FS = phone ? 18 : 20;
+    var BTN = "min-height: 52px; padding: 0 16px; box-sizing: border-box; font-family: 'Do Hyeon', sans-serif; font-size: 20px; cursor: pointer; border: 3px solid #1a1a24;";
+    var el = document.createElement('div');
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '게임 방법');
+    el.style.cssText = 'position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(11,26,51,0.88);';
+    el.innerHTML =
+      '<div style="width: ' + W + 'px; box-sizing: border-box; padding: ' + (phone ? 18 : 24) + 'px; display: flex; flex-direction: column; gap: 14px; background: #1d3b66; color: #ffffff; border: 4px solid #8fb3d1; box-shadow: 6px 6px 0 #1a1a24; font-family: \'Do Hyeon\', sans-serif; word-break: keep-all">' +
+      '<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 17px; color: #8fb3d1">게임 방법</span><span data-k="dots" style="display: flex; gap: 6px"></span></div>' +
+      '<div data-k="pic" style="align-self: center; border: 3px solid #1a1a24; line-height: 0"></div>' +
+      '<h2 data-k="title" style="margin: 0; font-size: ' + (phone ? 28 : 32) + 'px; font-weight: 400; color: #feae34"></h2>' +
+      '<p data-k="text" style="margin: 0; min-height: ' + (FS * 3) + 'px; font-size: ' + FS + 'px; line-height: 1.45; color: #cfe6f5"></p>' +
+      '<div style="display: flex; gap: 8px"><button type="button" data-k="skip" style="' + BTN + ' flex: none; background: #0b1a33; color: #ffffff; border-color: #8fb3d1">건너뛰기</button>' +
+      '<button type="button" data-k="next" style="' + BTN + ' flex: 1; background: #feae34; color: #1a1a24; box-shadow: inset -4px -4px 0 #f77622"></button></div></div>';
+    function q(k) { return el.querySelector('[data-k="' + k + '"]'); }
+    var pics = STEPS.map(function (_, i) { var c = tutPic(i); c.style.cssText = 'width: ' + 64 * PS + 'px; height: ' + 48 * PS + 'px; image-rendering: pixelated; display: block'; return c; });
+    function show() {
+      q('pic').innerHTML = ''; q('pic').appendChild(pics[step]);
+      q('title').textContent = (step + 1) + '. ' + STEPS[step][0];
+      q('text').textContent = STEPS[step][1];
+      q('dots').innerHTML = STEPS.map(function (_, i) { return '<span style="width: 12px; height: 12px; background: ' + (i === step ? '#feae34' : '#0b1a33') + '; border: 2px solid #1a1a24"></span>'; }).join('');
+      var last = step === STEPS.length - 1;
+      q('next').textContent = last ? (replay ? '닫기' : '시작하기!') : '다음';
+      q('skip').style.display = last ? 'none' : '';
+    }
+    function close(go) {
+      try { localStorage.setItem(TUT_KEY, '1'); } catch (e) {}
+      document.removeEventListener('keydown', key, true);
+      el.remove(); tutEl = null;
+      if (go && done) done();
+    }
+    function next() { if (step < STEPS.length - 1) { step++; show(); } else close(true); }
+    function key(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      else if (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+      else if (e.key === 'ArrowLeft' && step > 0) { e.preventDefault(); step--; show(); }
+      e.stopPropagation();
+    }
+    q('next').addEventListener('click', next);
+    q('skip').addEventListener('click', function () { close(true); });
+    document.addEventListener('keydown', key, true);
+    document.getElementById('app').appendChild(el);
+    tutEl = el; show();
+    setTimeout(function () { q('next').focus({ preventScroll: true }); }, 0);
+  }
+
   // ---------- keyboard (PC) ----------
   function onKey(e) {
-    if (!rt || !rt.v || layout !== 'pc') return;
+    if (!rt || !rt.v || layout !== 'pc' || tutEl) return;
     var t = e.target;
     if (t && t.closest && t.closest('input, textarea, [role="application"]')) return;
     var isPress = e.key === ' ' || e.key === 'Enter';
@@ -169,7 +253,7 @@
 
   window.SnowHost = {
     save: save, load: load, apply: apply, summary: summary,
-    download: download, share: share, canShare: canShare, copyLink: copyLink,
+    download: download, share: share, canShare: canShare, copyLink: copyLink, tutorial: tutorial,
     boot: function () {
       start(wanted());
       window.addEventListener('resize', onResize);

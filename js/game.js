@@ -8,14 +8,16 @@ Buf.prototype.px=function(x,y,c){x=Math.floor(x);y=Math.floor(y);if(!c||x<0||y<0
 Buf.prototype.rect=function(x,y,w,h,c){for(var j=0;j<h;j++)for(var i=0;i<w;i++)this.px(x+i,y+j,c);};
 Buf.prototype.spr=function(rows,x,y,s,flip){s=s||1;for(var j=0;j<rows.length;j++){var r=rows[j];for(var i=0;i<r.length;i++){var c=PCH.indexOf(r.charAt(i));if(c>0)this.rect(x+(flip?r.length-1-i:i)*s,y+j*s,s,s,c);}}};
 Buf.prototype.grid=function(g,gw,x,y,s,flip){s=s||1;var gh=g.length/gw;for(var j=0;j<gh;j++)for(var i=0;i<gw;i++){var c=g[j*gw+i];if(c)this.rect(x+(flip?gw-1-i:i)*s,y+j*s,s,s,c);}};
-Buf.prototype.ball=function(cx,cy,d){var r=d/2,x0=Math.round(cx-r),y0=Math.round(cy-r),m1=d*0.2,m2=d*0.07,hl=r-d*0.22;
+// odd sizes: the middle column is drawn twice, so every ball is centred on the same pixel line
+function bw(d){return d+(d%2);}
+Buf.prototype.ball=function(cx,cy,d){var r=d/2,odd=d%2,mid=(d-1)/2,x0=Math.round(cx-bw(d)/2),y0=Math.round(cy-r),m1=d*0.2,m2=d*0.07,hl=r-d*0.22;
   function inside(i,j){var dx=i+0.5-r,dy=j+0.5-r;return i>=0&&j>=0&&i<d&&j<d&&dx*dx+dy*dy<=r*r;}
   for(var j=0;j<d;j++)for(var i=0;i<d;i++){if(!inside(i,j))continue;var c=3;
     var px=i+0.5-r,py=j+0.5-r;
     if(!inside(i-1,j)||!inside(i+1,j)||!inside(i,j-1)||!inside(i,j+1))c=(px+py>0)?2:5;
     else{var ax=px+m1,ay=py+m1,bx=px+m2,by=py+m2;if(ax*ax+ay*ay>r*r){c=4;if(d>=14&&bx*bx+by*by>r*r)c=5;}
       else if(d>=16&&(px+r*0.38)*(px+r*0.38)+(py+r*0.42)*(py+r*0.42)<r*r*0.02)c=3;}
-    this.px(x0+i,y0+j,c);}};
+    this.px(x0+i+(odd&&i>mid?1:0),y0+j,c);if(odd&&i===mid)this.px(x0+i+1,y0+j,c);}};
 Buf.prototype.paths=function(){var w=this.w,a=this.a,open={},rects=[],o={},y,x,c;
   for(y=0;y<this.h;y++){var next={};x=0;while(x<w){c=a[y*w+x];if(!c){x++;continue;}var x2=x;while(x2<w&&a[y*w+x2]===c)x2++;var k=x+','+(x2-x)+','+c,q=open[k];
       if(q&&q.y+q.h===y){q.h++;}else{q={x:x,y:y,w:x2-x,h:1,c:c};rects.push(q);}next[k]=q;x=x2;}open=next;}
@@ -45,9 +47,9 @@ function ground(b,y0,seed){var R=rng(seed+9);for(var x=0;x<b.w;x++){var g=y0+Mat
 function flakes(b,seed,n){var R=rng(seed);for(var k=0;k<n;k++)b.px(R()*b.w,R()*b.h*0.7,3);}
 function snowman(b,cx,gy,sz,o){o=o||{};var b0=sz[0],b1=sz[1],b2=sz[2];
   var t0=gy-b0,t1=t0-b1+Math.round(b1*0.15),t2=t1-b2+Math.round(b2*0.15);
-  shadowUnder(b,cx,gy,b0+4);b.ball(cx,t0+b0/2,b0);b.darken(cx-b1/2+3,t1+b1-2,b1-6,4);
-  var my=t1+b1/2;if(o.arms){b.spr(ARM,cx+b1/2-3,my-9);b.spr(ARM,cx-b1/2+3-12,my-9,1,true);}
-  b.ball(cx,my,b1);b.darken(cx-b2/2+3,t2+b2-2,b2-6,4);b.ball(cx,t2+b2/2,b2);var hx=cx,hy=t2+b2/2,box=null;
+  shadowUnder(b,cx,gy,b0+4);b.ball(cx,t0+b0/2,b0);b.darken(cx-bw(b1)/2+3,t1+b1-2,bw(b1)-6,4);
+  var my=t1+b1/2;if(o.arms){b.spr(ARM,cx+bw(b1)/2-3,my-9);b.spr(ARM,cx-bw(b1)/2+3-12,my-9,1,true);}
+  b.ball(cx,my,b1);b.darken(cx-bw(b2)/2+3,t2+b2-2,bw(b2)-6,4);b.ball(cx,t2+b2/2,b2);var hx=cx,hy=t2+b2/2,box=null;
   if(o.scarf){b.darken(hx-9,t1+3,18,1);b.spr(SCARF,hx-10,t1);}
   var hr=b2/2,ex=Math.max(2,Math.round(hr*0.45)),ey=Math.round(hr*0.35),mo=Math.round(hr*0.3);
   if(o.eyes){b.spr(EYES,hx-ex,hy-ey);b.spr(EYES,hx+ex-2,hy-ey);}
@@ -279,7 +281,7 @@ function resize(g,os,ns){var o=[],off=Math.floor((ns-os)/2),i;for(i=0;i<ns*ns;i+
 function ring(b,cx,cy,d,c){var r=d/2,x0=Math.round(cx-r),y0=Math.round(cy-r);for(var y=0;y<d;y++)for(var x=0;x<d;x++){var dx=x+0.5-r,dy=y+0.5-r,q=Math.sqrt(dx*dx+dy*dy);if(q<=r&&q>r-1.5&&((x+y)%4)<3)b.px(x0+x,y0+y,c);}}
 var BGC={};function bg(b,seed){if(!BGC[seed]){var t=new Buf(CFG.W,CFG.H);if(CFG.PHONE)yardP(t,seed);else yard(t,seed);BGC[seed]=t.a;}b.a.set(BGC[seed]);}
 function fieldInit(){var F={tiles:freshTiles(CFG.TW,CFG.TH,7),tw:CFG.TW,th:CFG.TH,ox:CFG.OX,oy:CFG.OY,x:CFG.POS[0],y:CFG.POS[1],snow:0,full:false,acc:new Uint8Array(CFG.TW*CFG.TH),fl:[]};
-  var P=CFG.PATH;for(var q=0;q<P.length;q++){var g=0;while((Math.abs(F.x-P[q][0])>1||Math.abs(F.y-P[q][1])>1)&&g++<300)rollTo(F,P[q][0],P[q][1]);}return F;}
+  return F;}
 function initModel(start){var mid=start!=='field'&&start!=='main',built=start==='decorate'||start==='done'||start==='draw';
   return{scene:start,F:fieldInit(),slots:mid?DEF.slice():[],snowAt:mid?DEF.map(snowOf):[],cur:-1,order:built?[0,1,2]:[],fail:-1,
     on:{eyes:1,nose:1,mouth:1,arms:1,scarf:1,hat:0,star:1,glasses:0,cheeks:start==='done'?1:0,face:0},topSrc:'star',faceSrc:'smile',dk:'top',sel:'star',fscale:1,fflip:false,
@@ -384,7 +386,7 @@ class Component extends DCLogic {
       var H=self.held,placed=sizesOf(M),topY=CFG.GY,L=[],tops=[];
       var nDraw=placed.length-(H&&H.src==='top'?1:0);
       placed.forEach(function(s,kk){var tt=kk===0?CFG.GY-s:topY-s+Math.round(s*0.15);tops.push(tt);
-        if(kk<nDraw){if(kk===0)shadowUnder(b,CFG.CX,CFG.GY,s+4);else b.darken(CFG.CX-s/2+3,tt+s-2,s-6,4);b.ball(CFG.CX,tt+s/2,s);}topY=tt;});
+        if(kk<nDraw){if(kk===0)shadowUnder(b,CFG.CX,CFG.GY,s+4);else b.darken(CFG.CX-bw(s)/2+3,tt+s-2,bw(s)-6,4);b.ball(CFG.CX,tt+s/2,s);}topY=tt;});
       if(placed.length){var li=placed.length-1;L.push({i:M.order[li],src:'top',x:CFG.CX,y:tops[li]+placed[li]/2,s:placed[li]});}
       var wx=CFG.WAIT[0];
       M.slots.forEach(function(s,i){if(M.order.indexOf(i)>=0||i===M.fail)return;L.push({i:i,src:'wait',x:wx+s/2,y:CFG.WAIT[1]-s/2,s:s});
@@ -397,8 +399,8 @@ class Component extends DCLogic {
         v.failText=fs+'px는 '+placed[placed.length-1]+'px보다 커서 굴러떨어졌어요!';}
       var hz=false,fits=true;
       if(H){hz=inZone(H);fits=true;
-        if(hz){var lt=nDraw?tops[nDraw-1]-H.s+Math.round(H.s*0.15):CFG.GY-H.s;ring(b,CFG.CX,lt+H.s/2,H.s,fits?13:8);}
-        b.darken(Math.round(H.x-H.s/2+2),Math.round(H.y+H.s/2+3),H.s-4,2);b.ball(Math.round(H.x),Math.round(H.y),H.s);}
+        if(hz){var lt=nDraw?tops[nDraw-1]-H.s+Math.round(H.s*0.15):CFG.GY-H.s;ring(b,CFG.CX,lt+H.s/2,bw(H.s),fits?13:8);}
+        b.darken(Math.round(H.x)-bw(H.s)/2+2,Math.round(H.y+H.s/2+3),bw(H.s)-4,2);b.ball(Math.round(H.x),Math.round(H.y),H.s);}
       self.lay=L;
       v.sDone=placed.length===3;v.sNotDone=!v.sDone;v.sOp=v.sDone?'1':'0.45';
       v.sHint=H?(H.src==='top'?(hz?'그대로 두려면 여기에 놓아요':'놓으면 내려와요'):(hz?(fits?'여기에 놓아요!':'너무 커서 굴러떨어질 거예요'):'가운데로 끌어와요'))
@@ -511,7 +513,7 @@ class Component extends DCLogic {
     if(sc==='main'){
       if(!self.mainG){var mb2=new Buf(CFG.W,CFG.H);bg(mb2,2);var MC=CFG.MAIN;snowman(mb2,MC[0],MC[1],DEF,{eyes:1,nose:1,mouth:1,arms:1,scarf:1,hat:1});self.mainG=mb2.paths();self.mainA=mb2.a.slice();}
       v.snowG=snowLayer(self.mainA);
-      v.start=function(){self.M=initModel('field');up();};
+      v.start=function(){HOST.tutorial(function(){self.M=initModel('field');up();});};v.howTo=function(){if(typeof HOST!=='undefined')HOST.tutorial(null,true);};
       var SUM=HOST.summary();v.savedName=SUM.name;v.savedInfo=SUM.info;v.cont=function(){var S=HOST.load();if(!S){v.start();return;}self.M=initModel('main');HOST.apply(self.M,S);M=self.M;go(S.order.length===3?'decorate':(S.slots.length===3?'stack':'field'));};
     }
     if(sc!=='draw'&&sc!=='main'&&sc!=='done')v.g=b.paths();
@@ -556,7 +558,7 @@ function resize(g,os,ns){var o=[],off=Math.floor((ns-os)/2),i;for(i=0;i<ns*ns;i+
 function ring(b,cx,cy,d,c){var r=d/2,x0=Math.round(cx-r),y0=Math.round(cy-r);for(var y=0;y<d;y++)for(var x=0;x<d;x++){var dx=x+0.5-r,dy=y+0.5-r,q=Math.sqrt(dx*dx+dy*dy);if(q<=r&&q>r-1.5&&((x+y)%4)<3)b.px(x0+x,y0+y,c);}}
 var BGC={};function bg(b,seed){if(!BGC[seed]){var t=new Buf(CFG.W,CFG.H);if(CFG.PHONE)yardP(t,seed);else yard(t,seed);BGC[seed]=t.a;}b.a.set(BGC[seed]);}
 function fieldInit(){var F={tiles:freshTiles(CFG.TW,CFG.TH,7),tw:CFG.TW,th:CFG.TH,ox:CFG.OX,oy:CFG.OY,x:CFG.POS[0],y:CFG.POS[1],snow:0,full:false,acc:new Uint8Array(CFG.TW*CFG.TH),fl:[]};
-  var P=CFG.PATH;for(var q=0;q<P.length;q++){var g=0;while((Math.abs(F.x-P[q][0])>1||Math.abs(F.y-P[q][1])>1)&&g++<300)rollTo(F,P[q][0],P[q][1]);}return F;}
+  return F;}
 function initModel(start){var mid=start!=='field'&&start!=='main',built=start==='decorate'||start==='done'||start==='draw';
   return{scene:start,F:fieldInit(),slots:mid?DEF.slice():[],snowAt:mid?DEF.map(snowOf):[],cur:-1,order:built?[0,1,2]:[],fail:-1,
     on:{eyes:1,nose:1,mouth:1,arms:1,scarf:1,hat:0,star:1,glasses:0,cheeks:start==='done'?1:0,face:0},topSrc:'star',faceSrc:'smile',dk:'top',sel:'star',fscale:1,fflip:false,
@@ -661,7 +663,7 @@ class Component extends DCLogic {
       var H=self.held,placed=sizesOf(M),topY=CFG.GY,L=[],tops=[];
       var nDraw=placed.length-(H&&H.src==='top'?1:0);
       placed.forEach(function(s,kk){var tt=kk===0?CFG.GY-s:topY-s+Math.round(s*0.15);tops.push(tt);
-        if(kk<nDraw){if(kk===0)shadowUnder(b,CFG.CX,CFG.GY,s+4);else b.darken(CFG.CX-s/2+3,tt+s-2,s-6,4);b.ball(CFG.CX,tt+s/2,s);}topY=tt;});
+        if(kk<nDraw){if(kk===0)shadowUnder(b,CFG.CX,CFG.GY,s+4);else b.darken(CFG.CX-bw(s)/2+3,tt+s-2,bw(s)-6,4);b.ball(CFG.CX,tt+s/2,s);}topY=tt;});
       if(placed.length){var li=placed.length-1;L.push({i:M.order[li],src:'top',x:CFG.CX,y:tops[li]+placed[li]/2,s:placed[li]});}
       var wx=CFG.WAIT[0];
       M.slots.forEach(function(s,i){if(M.order.indexOf(i)>=0||i===M.fail)return;L.push({i:i,src:'wait',x:wx+s/2,y:CFG.WAIT[1]-s/2,s:s});
@@ -674,8 +676,8 @@ class Component extends DCLogic {
         v.failText=fs+'px는 '+placed[placed.length-1]+'px보다 커서 굴러떨어졌어요!';}
       var hz=false,fits=true;
       if(H){hz=inZone(H);fits=true;
-        if(hz){var lt=nDraw?tops[nDraw-1]-H.s+Math.round(H.s*0.15):CFG.GY-H.s;ring(b,CFG.CX,lt+H.s/2,H.s,fits?13:8);}
-        b.darken(Math.round(H.x-H.s/2+2),Math.round(H.y+H.s/2+3),H.s-4,2);b.ball(Math.round(H.x),Math.round(H.y),H.s);}
+        if(hz){var lt=nDraw?tops[nDraw-1]-H.s+Math.round(H.s*0.15):CFG.GY-H.s;ring(b,CFG.CX,lt+H.s/2,bw(H.s),fits?13:8);}
+        b.darken(Math.round(H.x)-bw(H.s)/2+2,Math.round(H.y+H.s/2+3),bw(H.s)-4,2);b.ball(Math.round(H.x),Math.round(H.y),H.s);}
       self.lay=L;
       v.sDone=placed.length===3;v.sNotDone=!v.sDone;v.sOp=v.sDone?'1':'0.45';
       v.sHint=H?(H.src==='top'?(hz?'그대로 두려면 여기에 놓아요':'놓으면 내려와요'):(hz?(fits?'여기에 놓아요!':'너무 커서 굴러떨어질 거예요'):'가운데로 끌어와요'))
@@ -788,7 +790,7 @@ class Component extends DCLogic {
     if(sc==='main'){
       if(!self.mainG){var mb2=new Buf(CFG.W,CFG.H);bg(mb2,2);var MC=CFG.MAIN;snowman(mb2,MC[0],MC[1],DEF,{eyes:1,nose:1,mouth:1,arms:1,scarf:1,hat:1});self.mainG=mb2.paths();self.mainA=mb2.a.slice();}
       v.snowG=snowLayer(self.mainA);
-      v.start=function(){self.M=initModel('field');up();};
+      v.start=function(){HOST.tutorial(function(){self.M=initModel('field');up();});};v.howTo=function(){if(typeof HOST!=='undefined')HOST.tutorial(null,true);};
       var SUM=HOST.summary();v.savedName=SUM.name;v.savedInfo=SUM.info;v.cont=function(){var S=HOST.load();if(!S){v.start();return;}self.M=initModel('main');HOST.apply(self.M,S);M=self.M;go(S.order.length===3?'decorate':(S.slots.length===3?'stack':'field'));};
     }
     if(sc!=='draw'&&sc!=='main'&&sc!=='done')v.g=b.paths();

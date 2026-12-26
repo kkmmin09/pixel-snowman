@@ -14,6 +14,8 @@ function patch(s, from, to) {
 // ---------- logic: hook the real save / share / download into the screens ----------
 function code(cfg) {
   let s = ui.flowCode(Object.assign({}, cfg, { START: 'main' }));
+  // first start shows the tutorial
+  s = patch(s, "v.start=function(){self.M=initModel('field');up();};", "v.start=function(){HOST.tutorial(function(){self.M=initModel('field');up();});};");
   s = patch(s, 'function up(){self.forceUpdate();}', 'function up(){self.forceUpdate();HOST.save(M);}');
   // continue from the saved snowman
   s = patch(s, "v.cont=function(){go(M.order.length===3?'decorate':'field');};",
@@ -93,7 +95,7 @@ html,body{margin:0;height:100%;background:#071226;overflow:hidden;overscroll-beh
 body{display:flex;align-items:center;justify-content:center;height:100dvh;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 input{-webkit-user-select:text;user-select:text}
 #stage{position:relative;overflow:hidden;flex:none}
-#app{position:absolute;left:0;top:0;transform-origin:0 0}
+#app{position:absolute;left:0;top:0;transform-origin:0 0;word-break:keep-all;overflow-wrap:break-word}
 a{color:#feae34}a:hover{color:#ffffff}
 button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #f6a5c0;outline-offset:2px}

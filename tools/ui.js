@@ -131,7 +131,7 @@ function resize(g,os,ns){var o=[],off=Math.floor((ns-os)/2),i;for(i=0;i<ns*ns;i+
 function ring(b,cx,cy,d,c){var r=d/2,x0=Math.round(cx-r),y0=Math.round(cy-r);for(var y=0;y<d;y++)for(var x=0;x<d;x++){var dx=x+0.5-r,dy=y+0.5-r,q=Math.sqrt(dx*dx+dy*dy);if(q<=r&&q>r-1.5&&((x+y)%4)<3)b.px(x0+x,y0+y,c);}}
 var BGC={};function bg(b,seed){if(!BGC[seed]){var t=new Buf(CFG.W,CFG.H);if(CFG.PHONE)yardP(t,seed);else yard(t,seed);BGC[seed]=t.a;}b.a.set(BGC[seed]);}
 function fieldInit(){var F={tiles:freshTiles(CFG.TW,CFG.TH,7),tw:CFG.TW,th:CFG.TH,ox:CFG.OX,oy:CFG.OY,x:CFG.POS[0],y:CFG.POS[1],snow:0,full:false,acc:new Uint8Array(CFG.TW*CFG.TH),fl:[]};
-  var P=CFG.PATH;for(var q=0;q<P.length;q++){var g=0;while((Math.abs(F.x-P[q][0])>1||Math.abs(F.y-P[q][1])>1)&&g++<300)rollTo(F,P[q][0],P[q][1]);}return F;}
+  return F;}
 function initModel(start){var mid=start!=='field'&&start!=='main',built=start==='decorate'||start==='done'||start==='draw';
   return{scene:start,F:fieldInit(),slots:mid?DEF.slice():[],snowAt:mid?DEF.map(snowOf):[],cur:-1,order:built?[0,1,2]:[],fail:-1,
     on:{eyes:1,nose:1,mouth:1,arms:1,scarf:1,hat:0,star:1,glasses:0,cheeks:start==='done'?1:0,face:0},topSrc:'star',faceSrc:'smile',dk:'top',sel:'star',fscale:1,fflip:false,
@@ -236,7 +236,7 @@ class Component extends DCLogic {
       var H=self.held,placed=sizesOf(M),topY=CFG.GY,L=[],tops=[];
       var nDraw=placed.length-(H&&H.src==='top'?1:0);
       placed.forEach(function(s,kk){var tt=kk===0?CFG.GY-s:topY-s+Math.round(s*0.15);tops.push(tt);
-        if(kk<nDraw){if(kk===0)shadowUnder(b,CFG.CX,CFG.GY,s+4);else b.darken(CFG.CX-s/2+3,tt+s-2,s-6,4);b.ball(CFG.CX,tt+s/2,s);}topY=tt;});
+        if(kk<nDraw){if(kk===0)shadowUnder(b,CFG.CX,CFG.GY,s+4);else b.darken(CFG.CX-bw(s)/2+3,tt+s-2,bw(s)-6,4);b.ball(CFG.CX,tt+s/2,s);}topY=tt;});
       if(placed.length){var li=placed.length-1;L.push({i:M.order[li],src:'top',x:CFG.CX,y:tops[li]+placed[li]/2,s:placed[li]});}
       var wx=CFG.WAIT[0];
       M.slots.forEach(function(s,i){if(M.order.indexOf(i)>=0||i===M.fail)return;L.push({i:i,src:'wait',x:wx+s/2,y:CFG.WAIT[1]-s/2,s:s});
@@ -249,8 +249,8 @@ class Component extends DCLogic {
         v.failText=fs+'px는 '+placed[placed.length-1]+'px보다 커서 굴러떨어졌어요!';}
       var hz=false,fits=true;
       if(H){hz=inZone(H);fits=true;
-        if(hz){var lt=nDraw?tops[nDraw-1]-H.s+Math.round(H.s*0.15):CFG.GY-H.s;ring(b,CFG.CX,lt+H.s/2,H.s,fits?13:8);}
-        b.darken(Math.round(H.x-H.s/2+2),Math.round(H.y+H.s/2+3),H.s-4,2);b.ball(Math.round(H.x),Math.round(H.y),H.s);}
+        if(hz){var lt=nDraw?tops[nDraw-1]-H.s+Math.round(H.s*0.15):CFG.GY-H.s;ring(b,CFG.CX,lt+H.s/2,bw(H.s),fits?13:8);}
+        b.darken(Math.round(H.x)-bw(H.s)/2+2,Math.round(H.y+H.s/2+3),bw(H.s)-4,2);b.ball(Math.round(H.x),Math.round(H.y),H.s);}
       self.lay=L;
       v.sDone=placed.length===3;v.sNotDone=!v.sDone;v.sOp=v.sDone?'1':'0.45';
       v.sHint=H?(H.src==='top'?(hz?'그대로 두려면 여기에 놓아요':'놓으면 내려와요'):(hz?(fits?'여기에 놓아요!':'너무 커서 굴러떨어질 거예요'):'가운데로 끌어와요'))
@@ -363,7 +363,7 @@ class Component extends DCLogic {
     if(sc==='main'){
       if(!self.mainG){var mb2=new Buf(CFG.W,CFG.H);bg(mb2,2);var MC=CFG.MAIN;snowman(mb2,MC[0],MC[1],DEF,{eyes:1,nose:1,mouth:1,arms:1,scarf:1,hat:1});self.mainG=mb2.paths();self.mainA=mb2.a.slice();}
       v.snowG=snowLayer(self.mainA);
-      v.start=function(){self.M=initModel('field');up();};
+      v.start=function(){self.M=initModel('field');up();};v.howTo=function(){if(typeof HOST!=='undefined')HOST.tutorial(null,true);};
       v.cont=function(){go(M.order.length===3?'decorate':'field');};
     }
     if(sc!=='draw'&&sc!=='main'&&sc!=='done')v.g=b.paths();
@@ -465,7 +465,7 @@ const pcPanel = `${panelBox('isMain', `<p style="margin: 0; font-size: 30px; col
 ${p('눈덩이 3개를 굴려 쌓고, 내가 그린 픽셀 장식을 입혀 나만의 눈사람을 완성해요.')}
 <div style="flex: 1"></div>
 <button type="button" onClick="{{start}}" style="${BTN1}; min-height: 60px; font-size: 26px">시작하기</button>
-<button type="button" onClick="{{cont}}" style="${BTN2}">이어하기</button>
+<div style="display: flex; gap: 8px"><button type="button" onClick="{{cont}}" style="${BTN2}; width: auto; flex: 1">이어하기</button><button type="button" onClick="{{howTo}}" style="${BTN2}; width: 104px; flex: none; padding: 0 8px; font-size: 17px">게임 방법</button></div>
 <div style="display: flex; flex-direction: column; gap: 4px; padding: 12px; background: #0b1a33; border: 2px solid #5a5f73">
 <span style="${LABEL}">저장된 눈사람</span>
 <span style="font-size: 20px; color: #ffffff">눈송이</span>
@@ -611,7 +611,7 @@ ${iff('shot', `<div style="position: absolute; inset: 0; background: #ffffff; op
 ${iff('saved', `<div style="position: absolute; left: 50%; top: 16px; transform: translateX(-50%); padding: 8px 14px; background: #0b1a33; color: #ffffff; border: 3px solid #feae34; font-size: 17px; white-space: nowrap">{{toastText}}</div>`)}`)}
 </div>`, 'true')}
 ${iff('isMain', `${at(712, `<button type="button" onClick="{{start}}" style="${BTN1}; min-height: 60px; font-size: 26px">시작하기</button>
-<button type="button" onClick="{{cont}}" style="${BTN2}; min-height: 52px">이어하기</button>`, 'display: flex; flex-direction: column; gap: 8px')}`, 'true')}
+<div style="display: flex; gap: 8px"><button type="button" onClick="{{cont}}" style="${BTN2}; min-height: 52px; width: auto; flex: 1">이어하기</button><button type="button" onClick="{{howTo}}" style="${BTN2}; min-height: 52px; width: 118px; flex: none; font-size: 18px">게임 방법</button></div>`, 'display: flex; flex-direction: column; gap: 8px')}`, 'true')}
 ${iff('isField', `${at(708, `<span style="font-size: 16px; color: #8fb3d1">크기</span>
 <div style="flex: 1; height: 20px; box-sizing: border-box; border: 3px solid #1a1a24; background: #1d3b66"><div style="height: 100%; background: #feae34; {{gaugeStyle}}"></div></div>
 <span style="font-size: 18px; width: 48px; text-align: right">{{sizeText}}</span>`, 'height: 28px; display: flex; align-items: center; gap: 10px')}
