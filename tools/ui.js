@@ -186,7 +186,7 @@ class Component extends DCLogic {
       var oi=M.order.indexOf(i);if(oi>=0)M.order=M.order.slice(0,oi);
       M.cur=i;F2.snow=M.snowAt[i];F2.full=diam(F2.snow)>=48;self.finger=null;up();}
     // stack drag
-    function tryPlace(kk){var pl=sizesOf(M),top=pl[pl.length-1],s=M.slots[kk];if(top!=null&&s>=top)M.fail=kk;else{M.order.push(kk);M.fail=-1;}}
+    function tryPlace(kk){M.order.push(kk);M.fail=-1;}
     function inZone(h){return Math.abs(h.x-CFG.CX)<=h.s/2+16&&h.y+h.s/2<=CFG.GY+8;}
     function sDown(e){var q=pos(e),L=self.lay||[],pad=CFG.PHONE?6:3;
       for(var n=L.length-1;n>=0;n--){var o=L[n],r=o.s/2+pad;if(Math.abs(q.x-o.x)<=r&&Math.abs(q.y-o.y)<=r){
@@ -248,7 +248,7 @@ class Component extends DCLogic {
         v.failStyle='left: '+Math.round(fx*S)+'px; top: '+Math.round((CFG.FAILY-fs-4)*S)+'px';
         v.failText=fs+'px는 '+placed[placed.length-1]+'px보다 커서 굴러떨어졌어요!';}
       var hz=false,fits=true;
-      if(H){hz=inZone(H);var below=nDraw?placed[nDraw-1]:null;fits=below==null||H.s<below;
+      if(H){hz=inZone(H);fits=true;
         if(hz){var lt=nDraw?tops[nDraw-1]-H.s+Math.round(H.s*0.15):CFG.GY-H.s;ring(b,CFG.CX,lt+H.s/2,H.s,fits?13:8);}
         b.darken(Math.round(H.x-H.s/2+2),Math.round(H.y+H.s/2+3),H.s-4,2);b.ball(Math.round(H.x),Math.round(H.y),H.s);}
       self.lay=L;
@@ -491,7 +491,7 @@ ${iff('ready', `<button type="button" onClick="{{toStack}}" style="${BTN1}">쌓�
 <button type="button" onClick="{{newBall}}" style="${BTN2}; padding: 0 4px; font-size: 17px">새 눈덩이</button>
 </div>`)}
 ${panelBox('isStack', `${h1('쌓기')}
-${p('눈덩이를 가운데로 끌어오거나 아래에서 눌러 올려요. 위에는 더 작은 것만!', 'font-size: 15px')}
+${p('눈덩이를 가운데로 끌어오거나 아래에서 눌러 올려요. 크기 순서는 상관없어요!', 'font-size: 15px')}
 <div style="display: flex; flex-direction: column; gap: 6px">
 <sc-for list="{{sRows}}" as="r" hint-placeholder-count="3">
 <button type="button" onClick="{{r.pick}}" disabled="{{r.off}}" style="display: flex; align-items: center; gap: 10px; padding: 4px 8px; background: #0b1a33; border: 3px solid {{r.bc}}; text-align: left; cursor: pointer; ${FONT}">
@@ -551,7 +551,7 @@ ${input('name', 'onName', 6)}</label>
 
 const pcHints = `${iff('isMain', `<div style="display: flex; align-items: center; gap: 14px">${k('ENTER')}<span>시작하기</span>${sep}<span>PC는 가로 화면, 폰은 세로 화면에서도 할 수 있어요</span></div>`, 'true')}
 ${iff('isField', `<div style="display: flex; align-items: center; gap: 14px">${k('&larr;')}${k('&uarr;')}${k('&darr;')}${k('&rarr;')}<span>또는</span>${k('WASD')}<span>굴리기</span>${sep}${k('SPACE')}<span>놓기</span>${sep}<span>마우스로 끌어도 굴러가요</span>${sep}<span>굴린 자리에 눈이 다시 쌓여요</span></div>`)}
-${iff('isStack', `<div style="display: flex; align-items: center; gap: 14px"><span>내가 굴린 눈덩이 그대로 쌓아요</span>${sep}<span>더 큰 걸 위에 올리면 굴러떨어져요</span>${sep}<span style="color: #8fb3d1">다시 굴리기를 하면 올린 눈덩이는 남아요</span></div>`)}
+${iff('isStack', `<div style="display: flex; align-items: center; gap: 14px"><span>내가 굴린 눈덩이 그대로 쌓아요</span>${sep}<span>크기 순서는 자유예요. 큰 머리도 OK!</span>${sep}<span style="color: #8fb3d1">다시 굴리기를 하면 올린 눈덩이는 남아요</span></div>`)}
 ${iff('isDeco', `<div style="display: flex; align-items: center; gap: 14px"><span>장식을 눌러 붙이고 떼요</span>${sep}<span>눈사람 위 모자·얼굴을 눌러 골라서 크기 조절</span>${sep}<span style="color: #8fb3d1">1×·2×·3× 정수배, 회전 없이 뒤집기만</span></div>`)}
 ${iff('isDraw', `<div style="display: flex; align-items: center; gap: 14px"><span>클릭하거나 끌어서 칠해요</span>${sep}<span>대칭을 켜면 좌우가 함께 그려져요</span>${sep}<span style="color: #8fb3d1">{{dSizeText}} 캔버스</span></div>`)}
 ${iff('isDone', `<div style="display: flex; align-items: center; gap: 14px"><span>사진은 PNG로 저장돼요</span>${sep}<span>폰에서는 공유하기로 인스타그램·카카오톡에 바로 올려요</span></div>`)}`;

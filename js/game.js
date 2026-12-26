@@ -334,7 +334,7 @@ class Component extends DCLogic {
       var oi=M.order.indexOf(i);if(oi>=0)M.order=M.order.slice(0,oi);
       M.cur=i;F2.snow=M.snowAt[i];F2.full=diam(F2.snow)>=48;self.finger=null;up();}
     // stack drag
-    function tryPlace(kk){var pl=sizesOf(M),top=pl[pl.length-1],s=M.slots[kk];if(top!=null&&s>=top)M.fail=kk;else{M.order.push(kk);M.fail=-1;}}
+    function tryPlace(kk){M.order.push(kk);M.fail=-1;}
     function inZone(h){return Math.abs(h.x-CFG.CX)<=h.s/2+16&&h.y+h.s/2<=CFG.GY+8;}
     function sDown(e){var q=pos(e),L=self.lay||[],pad=CFG.PHONE?6:3;
       for(var n=L.length-1;n>=0;n--){var o=L[n],r=o.s/2+pad;if(Math.abs(q.x-o.x)<=r&&Math.abs(q.y-o.y)<=r){
@@ -396,7 +396,7 @@ class Component extends DCLogic {
         v.failStyle='left: '+Math.round(fx*S)+'px; top: '+Math.round((CFG.FAILY-fs-4)*S)+'px';
         v.failText=fs+'px는 '+placed[placed.length-1]+'px보다 커서 굴러떨어졌어요!';}
       var hz=false,fits=true;
-      if(H){hz=inZone(H);var below=nDraw?placed[nDraw-1]:null;fits=below==null||H.s<below;
+      if(H){hz=inZone(H);fits=true;
         if(hz){var lt=nDraw?tops[nDraw-1]-H.s+Math.round(H.s*0.15):CFG.GY-H.s;ring(b,CFG.CX,lt+H.s/2,H.s,fits?13:8);}
         b.darken(Math.round(H.x-H.s/2+2),Math.round(H.y+H.s/2+3),H.s-4,2);b.ball(Math.round(H.x),Math.round(H.y),H.s);}
       self.lay=L;
@@ -611,7 +611,7 @@ class Component extends DCLogic {
       var oi=M.order.indexOf(i);if(oi>=0)M.order=M.order.slice(0,oi);
       M.cur=i;F2.snow=M.snowAt[i];F2.full=diam(F2.snow)>=48;self.finger=null;up();}
     // stack drag
-    function tryPlace(kk){var pl=sizesOf(M),top=pl[pl.length-1],s=M.slots[kk];if(top!=null&&s>=top)M.fail=kk;else{M.order.push(kk);M.fail=-1;}}
+    function tryPlace(kk){M.order.push(kk);M.fail=-1;}
     function inZone(h){return Math.abs(h.x-CFG.CX)<=h.s/2+16&&h.y+h.s/2<=CFG.GY+8;}
     function sDown(e){var q=pos(e),L=self.lay||[],pad=CFG.PHONE?6:3;
       for(var n=L.length-1;n>=0;n--){var o=L[n],r=o.s/2+pad;if(Math.abs(q.x-o.x)<=r&&Math.abs(q.y-o.y)<=r){
@@ -673,7 +673,7 @@ class Component extends DCLogic {
         v.failStyle='left: '+Math.round(fx*S)+'px; top: '+Math.round((CFG.FAILY-fs-4)*S)+'px';
         v.failText=fs+'px는 '+placed[placed.length-1]+'px보다 커서 굴러떨어졌어요!';}
       var hz=false,fits=true;
-      if(H){hz=inZone(H);var below=nDraw?placed[nDraw-1]:null;fits=below==null||H.s<below;
+      if(H){hz=inZone(H);fits=true;
         if(hz){var lt=nDraw?tops[nDraw-1]-H.s+Math.round(H.s*0.15):CFG.GY-H.s;ring(b,CFG.CX,lt+H.s/2,H.s,fits?13:8);}
         b.darken(Math.round(H.x-H.s/2+2),Math.round(H.y+H.s/2+3),H.s-4,2);b.ball(Math.round(H.x),Math.round(H.y),H.s);}
       self.lay=L;
